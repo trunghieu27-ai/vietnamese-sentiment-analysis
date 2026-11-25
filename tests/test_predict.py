@@ -1,0 +1,211 @@
+"""Unit tests for live sentiment prediction and artifact validation."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import joblib
+import pytest
+from sklearn.linear_model import LogisticRegression
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+from sklearn.svm import LinearSVC
+
+from src.feature_extraction import build_tfidf_vectorizer
+from src.predict import (
+    LABELS,
+    LABELS_VI,
+    load_model_artifacts,
+    predict,
+    predict_comment,
+    validate_metadata,
+)
+from src.preprocessing import PREPROCESSING_VERSION, preprocess_from_config
+
+DEFAULT_PREP_CONFIG: dict[str, object] = {
+    "unicode": "NFC",
+    "lowercase": True,
+    "word_segmentation": False,
+}
+
+SAMPLE_SENTENCES: list[tuple[str, int]] = [
+    ("Giảng viên dạy quá khó hiểu và nói rất nhanh.", 0),
+    ("Phòng học nóng bức, thiết bị hỏng nhiều.", 0),
+    ("Tài liệu cũ và bài giảng thiếu mạch lạc.", 0),
+    ("Môn học theo đúng đề cương đã công bố.", 1),
+    ("Giảng viên lên lớp đúng giờ và điểm danh đầu buổi.", 1),
+    ("Nội dung ở mức trung bình, học theo giáo trình.", 1),
+    ("Giảng viên dạy rất dễ hiểu và nhiệt tình hỗ trợ.", 2),
+    ("Bài giảng hay, ví dụ thực tế rất bổ ích.", 2),
+    ("Thầy tận tâm và luôn giải đáp cặn kẽ.", 2),
+]
+
+
+def _build_trained_pipeline(classifier) -> Pipeline:
+    x_train = [preprocess_from_config(text, DEFAULT_PREP_CONFIG) for text, _ in SAMPLE_SENTENCES]
+    y_train = [label for _, label in SAMPLE_SENTENCES]
+    pipe = Pipeline(
+        [
+            (
+                "tfidf",
+                build_tfidf_vectorizer(
+                    {
+                        "analyzer": "word",
+                        "ngram_range": [1, 2],
+                        "min_df": 1,
+                        "max_df": 0.98,
+                        "sublinear_tf": True,
+                        "norm": "l2",
+                    }
+                ),
+            ),
+            ("clf", classifier),
+        ]
+    )
+    pipe.fit(x_train, y_train)
+    return pipe
+
+
+def _valid_metadata(model_name: str = "LogisticRegression") -> dict[str, object]:
+    return {
+        "model_name": model_name,
+        "run_id": "test-run-001",
+        "label_mapping": {"0": "Negative", "1": "Neutral", "2": "Positive"},
+        "preprocessing_config": dict(DEFAULT_PREP_CONFIG),
+        "preprocessing_version": PREPROCESSING_VERSION,
+    }
+
+
+def _save_artifacts(tmp_path: Path, pipeline: Pipeline, metadata: dict[str, object]) -> tuple[Path, Path]:
+    model_path = tmp_path / "sentiment_pipeline.joblib"
+    metadata_path = tmp_path / "metadata.json"
+    joblib.dump(pipeline, model_path)
+    metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    return model_path, metadata_path
+
+
+def test_predict_valid_comment_from_disk_and_in_memory(tmp_path: Path) -> None:
+    """Valid Vietnamese comment returns one of Negative / Neutral / Positive."""
+    pipe = _build_trained_pipeline(LogisticRegression(max_iter=1000, random_state=42))
+    metadata = _valid_metadata("LogisticRegression")
+    model_path, metadata_path = _save_artifacts(tmp_path, pipe, metadata)
+
+    label_from_disk = predict(
+        "Giảng viên dạy RẤT dễ hiểu và tận tâm!",
+        model_path=model_path,
+        metadata_path=metadata_path,
+    )
+    label_in_memory = predict(
+        "Giảng viên dạy RẤT dễ hiểu và tận tâm!",
+        pipeline=pipe,
+        metadata=metadata,
+    )
+
+    assert label_from_disk in {"Negative", "Neutral", "Positive"}
+    assert label_in_memory == label_from_disk
+
+
+@pytest.mark.parametrize("bad_input", ["", "   \n\t  ", None, 123, []])
+def test_predict_rejects_empty_and_non_string_inputs(bad_input) -> None:
+    """Empty, whitespace-only, and non-string inputs raise ValueError."""
+    pipe = _build_trained_pipeline(MultinomialNB(alpha=1.0))
+    metadata = _valid_metadata("MultinomialNB")
+
+    with pytest.raises(ValueError):
+        predict(bad_input, pipeline=pipe, metadata=metadata)
+
+    with pytest.raises(ValueError):
+        predict_comment(bad_input, pipeline=pipe, metadata=metadata)
+
+
+def test_load_artifacts_missing_files(tmp_path: Path) -> None:
+    """Missing model or metadata artifact raises FileNotFoundError."""
+    pipe = _build_trained_pipeline(MultinomialNB())
+    metadata = _valid_metadata("MultinomialNB")
+    model_path, metadata_path = _save_artifacts(tmp_path, pipe, metadata)
+
+    with pytest.raises(FileNotFoundError):
+        load_model_artifacts(model_path=tmp_path / "missing.joblib", metadata_path=metadata_path)
+
+    with pytest.raises(FileNotFoundError):
+        load_model_artifacts(model_path=model_path, metadata_path=tmp_path / "missing.json")
+
+    with pytest.raises(FileNotFoundError):
+        predict("Thầy dạy dễ hiểu", model_path=tmp_path / "missing.joblib", metadata_path=metadata_path)
+
+
+def test_incompatible_metadata_raises_value_error(tmp_path: Path) -> None:
+    """Missing keys, wrong preprocessing_version, or invalid label_mapping raise ValueError."""
+    pipe = _build_trained_pipeline(LinearSVC(random_state=42))
+
+    # 1. Missing required key
+    missing_key_meta = _valid_metadata("LinearSVC")
+    del missing_key_meta["run_id"]
+    with pytest.raises(ValueError):
+        validate_metadata(missing_key_meta)
+
+    # 2. Wrong preprocessing_version
+    wrong_version_meta = _valid_metadata("LinearSVC")
+    wrong_version_meta["preprocessing_version"] = "0.0.1"
+    model_path, metadata_path = _save_artifacts(tmp_path, pipe, wrong_version_meta)
+    with pytest.raises(ValueError):
+        load_model_artifacts(model_path=model_path, metadata_path=metadata_path)
+
+    # 3. Invalid label_mapping
+    bad_mapping_meta = _valid_metadata("LinearSVC")
+    bad_mapping_meta["label_mapping"] = {"0": "Positive", "1": "Neutral", "2": "Negative"}
+    with pytest.raises(ValueError):
+        predict("Bài giảng dễ hiểu", pipeline=pipe, metadata=bad_mapping_meta)
+
+
+def test_predict_comment_linearsvc_does_not_fake_probabilities(tmp_path: Path) -> None:
+    """LinearSVC returns decision_score and confidence=None (never probabilities)."""
+    pipe = _build_trained_pipeline(LinearSVC(C=1.0, random_state=42))
+    metadata = _valid_metadata("LinearSVC")
+    model_path, metadata_path = _save_artifacts(tmp_path, pipe, metadata)
+
+    result = predict_comment(
+        "Giảng viên dạy rất dễ hiểu và nhiệt tình.",
+        model_path=model_path,
+        metadata_path=metadata_path,
+    )
+
+    assert result["label"] in LABELS.values()
+    assert result["label_vi"] == LABELS_VI[result["label_id"]]
+    assert result["model_name"] == "LinearSVC"
+    assert result["run_id"] == "test-run-001"
+    assert result["score_type"] == "decision_score"
+    assert result["confidence"] is None
+    assert isinstance(result["scores"], dict)
+    assert set(result["scores"].keys()) == {"Negative", "Neutral", "Positive"}
+
+
+@pytest.mark.parametrize(
+    "classifier,model_name",
+    [
+        (LogisticRegression(max_iter=1000, random_state=42), "LogisticRegression"),
+        (MultinomialNB(alpha=1.0), "MultinomialNB"),
+    ],
+)
+def test_predict_comment_probabilistic_models_return_valid_probabilities(
+    tmp_path: Path, classifier, model_name: str
+) -> None:
+    """LogisticRegression and MultinomialNB return probability scores summing to 1.0."""
+    pipe = _build_trained_pipeline(classifier)
+    metadata = _valid_metadata(model_name)
+    model_path, metadata_path = _save_artifacts(tmp_path, pipe, metadata)
+
+    result = predict_comment(
+        "Phòng học nóng bức và máy chiếu mờ.",
+        model_path=model_path,
+        metadata_path=metadata_path,
+    )
+
+    assert result["score_type"] == "probability"
+    assert result["confidence"] is not None
+    assert 0.0 <= result["confidence"] <= 1.0
+    assert isinstance(result["scores"], dict)
+    assert set(result["scores"].keys()) == {"Negative", "Neutral", "Positive"}
+    assert sum(result["scores"].values()) == pytest.approx(1.0, rel=1e-6, abs=1e-6)
+    assert result["confidence"] == pytest.approx(result["scores"][result["label"]], rel=1e-9)

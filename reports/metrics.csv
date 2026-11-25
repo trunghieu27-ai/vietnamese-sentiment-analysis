@@ -1,0 +1,4 @@
+model_key,model_name,is_winner,val_macro_f1,val_neutral_f1,test_accuracy,test_macro_f1,test_neutral_precision,test_neutral_recall,test_neutral_f1,test_negative_f1,test_positive_f1,latency_median_ms_per_sample,latency_p95_ms_per_sample
+nb,Naive Bayes,False,0.695623,0.288889,0.863234,0.647177,0.515152,0.101796,0.17,0.879709,0.891822,0.011139,0.011253
+lr,Logistic Regression,False,0.763586,0.447205,0.886292,0.730626,0.373418,0.353293,0.363077,0.90884,0.919961,0.011275,0.011503
+svm,Linear SVM,True,0.775013,0.461538,0.892293,0.729135,0.445455,0.293413,0.353791,0.913386,0.92023,0.011552,0.011689

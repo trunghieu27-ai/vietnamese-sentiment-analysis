@@ -1,0 +1,157 @@
+{
+  "model_name": "Linear SVM",
+  "model_key": "svm",
+  "experiment_id": "E02",
+  "run_id": "run_20261125_094442",
+  "label_mapping": {
+    "0": "Negative",
+    "1": "Neutral",
+    "2": "Positive"
+  },
+  "preprocessing_config": {
+    "unicode": "NFC",
+    "lowercase": true,
+    "word_segmentation": false,
+    "normalize_idioms": true,
+    "version": "1.0.0"
+  },
+  "preprocessing_version": "1.0.0",
+  "tfidf_config": {
+    "analyzer": "word",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 2,
+    "max_df": 0.98,
+    "sublinear_tf": true,
+    "norm": "l2",
+    "token_pattern": "(?u)\\b\\w+\\b"
+  },
+  "best_params": {
+    "C": 1.0,
+    "class_weight": "balanced"
+  },
+  "dataset_id": "uitnlp/vietnamese_students_feedback",
+  "dataset_revision": "7b56c6cb1c9c8523249f407044c838660df3811a",
+  "python_version": "3.13.9",
+  "package_versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "datasets": "5.2.0",
+    "PyYAML": "6.0.4",
+    "matplotlib": "3.11.2",
+    "seaborn": "0.13.2",
+    "streamlit": "1.67.0"
+  },
+  "git_commit": "unknown",
+  "config_hash": "6f614ddf74ed5629ea7a97aa5607d8a9b4322d7532363d1ec29737e5462631dc",
+  "validation_metrics": {
+    "val_macro_f1": 0.7750125651871452,
+    "val_neutral_f1": 0.46153846153846156,
+    "val_negative_f1": 0.9254571026722925,
+    "val_positive_f1": 0.9380421313506815,
+    "val_accuracy": 0.9128237523689198,
+    "cv_macro_f1": 0.7412586245503592
+  },
+  "locked_candidates": {
+    "nb": {
+      "run_id": "run_20261125_094442",
+      "experiment_id": "E02",
+      "model_key": "nb",
+      "model_name": "Naive Bayes",
+      "tfidf_config": {
+        "analyzer": "word",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "min_df": 2,
+        "max_df": 0.98,
+        "sublinear_tf": true,
+        "norm": "l2",
+        "token_pattern": "(?u)\\b\\w+\\b"
+      },
+      "best_params": {
+        "alpha": 0.1
+      },
+      "cv_macro_f1": 0.680530501674228,
+      "val_macro_f1": 0.6956229241094696,
+      "val_neutral_f1": 0.28888888888888886,
+      "val_negative_f1": 0.8899266177451635,
+      "val_positive_f1": 0.9080532656943564,
+      "val_accuracy": 0.8818698673404928,
+      "train_seconds": 3.1706648999997924,
+      "vocab_size": 13309,
+      "latency_median_ms_per_sample": 0.01109014529389134,
+      "pipeline_path": "models\\candidates\\nb_pipeline.joblib"
+    },
+    "lr": {
+      "run_id": "run_20261125_094442",
+      "experiment_id": "E02",
+      "model_key": "lr",
+      "model_name": "Logistic Regression",
+      "tfidf_config": {
+        "analyzer": "word",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "min_df": 2,
+        "max_df": 0.98,
+        "sublinear_tf": true,
+        "norm": "l2",
+        "token_pattern": "(?u)\\b\\w+\\b"
+      },
+      "best_params": {
+        "C": 10.0,
+        "class_weight": "balanced"
+      },
+      "cv_macro_f1": 0.7357169508912085,
+      "val_macro_f1": 0.7635862091060024,
+      "val_neutral_f1": 0.4472049689440994,
+      "val_negative_f1": 0.9106382978723404,
+      "val_positive_f1": 0.9329153605015674,
+      "val_accuracy": 0.8982943777637398,
+      "train_seconds": 6.655686300000525,
+      "vocab_size": 13309,
+      "latency_median_ms_per_sample": 0.01139090334822767,
+      "pipeline_path": "models\\candidates\\lr_pipeline.joblib"
+    },
+    "svm": {
+      "run_id": "run_20261125_094442",
+      "experiment_id": "E02",
+      "model_key": "svm",
+      "model_name": "Linear SVM",
+      "tfidf_config": {
+        "analyzer": "word",
+        "ngram_range": [
+          1,
+          2
+        ],
+        "min_df": 2,
+        "max_df": 0.98,
+        "sublinear_tf": true,
+        "norm": "l2",
+        "token_pattern": "(?u)\\b\\w+\\b"
+      },
+      "best_params": {
+        "C": 1.0,
+        "class_weight": "balanced"
+      },
+      "cv_macro_f1": 0.7412586245503592,
+      "val_macro_f1": 0.7750125651871452,
+      "val_neutral_f1": 0.46153846153846156,
+      "val_negative_f1": 0.9254571026722925,
+      "val_positive_f1": 0.9380421313506815,
+      "val_accuracy": 0.9128237523689198,
+      "train_seconds": 4.552235099999962,
+      "vocab_size": 13309,
+      "latency_median_ms_per_sample": 0.01299665192650591,
+      "pipeline_path": "models\\candidates\\svm_pipeline.joblib"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+datasets
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+plotly
+joblib
+PyYAML
+streamlit
+jupyter
+pytest

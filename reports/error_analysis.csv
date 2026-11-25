@@ -1,0 +1,342 @@
+sample_index,sentence,cleaned_sentence,topic,true_id,true_label,pred_id,pred_label,error_type,char_length,word_count,has_negation,has_intensifier,includes_neutral
+6,tính điểm thi đua các nhóm .,tính điểm thi đua các nhóm .,training_program,2,Positive,1,Neutral,Positive -> Neutral,28,7,False,False,True
+27,cách mà cô tiếp cận với sinh viên .,cách mà cô tiếp cận với sinh viên .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,35,9,False,False,True
+31,"phòng học thoáng mát , trang thiết bị đầy đủ .","phòng học thoáng mát , trang thiết bị đầy đủ .",facility,2,Positive,0,Negative,Positive -> Negative,46,11,False,False,False
+35,môn học này giúp chúng em hiểu ra những vấn đề cơ bản .,môn học này giúp chúng em hiểu ra những vấn đề cơ bản .,training_program,1,Neutral,2,Positive,Neutral -> Positive,55,14,False,False,True
+45,phần lớn chỉ là lý thuyết và bài tập .,phần lớn chỉ là lý thuyết và bài tập .,training_program,2,Positive,1,Neutral,Positive -> Neutral,38,10,False,False,True
+50,không biết được chính xác bao giờ học thật để đi học .,không biết được chính xác bao giờ học thật để đi học .,training_program,0,Negative,2,Positive,Negative -> Positive,54,13,True,False,False
+53,như vậy tụi em sẽ định hướng tốt hơn và tập trung vào những thứ cần thiết .,như vậy tụi em sẽ định hướng tốt hơn và tập trung vào những thứ cần thiết .,training_program,1,Neutral,0,Negative,Neutral -> Negative,75,18,False,False,True
+55,"ấn tượng nhất doubledot dạy không cần máy chiếu hay laptop , nhưng lượng bài giảng có thể nói là "" khủng "" , nhìn thầy ghi bài giảng lên bảng mà bất ngờ .","ấn tượng nhất doubledot dạy không cần máy chiếu hay laptop , nhưng lượng bài giảng có thể nói là "" khủng "" , nhìn thầy ghi bài giảng lên bảng mà bất ngờ .",lecturer,2,Positive,0,Negative,Positive -> Negative,154,35,True,False,False
+57,đưa nhiều bài tập khó mà có lời giải cho sinh viên về nhà nghiên cứu .,đưa nhiều bài tập khó mà có lời giải cho sinh viên về nhà nghiên cứu .,lecturer,2,Positive,0,Negative,Positive -> Negative,70,17,False,False,False
+63,rất thực tế không dài dòng .,rất thực tế không dài dòng .,others,2,Positive,0,Negative,Positive -> Negative,28,7,True,True,False
+64,"cô dạy hay , em không có ý kiến .","cô dạy hay , em không có ý kiến .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,33,10,True,False,True
+67,"thêm hoạt động của sinh viên , giúp sinh viên chủ động hơn .","thêm hoạt động của sinh viên , giúp sinh viên chủ động hơn .",training_program,0,Negative,2,Positive,Negative -> Positive,60,14,False,False,False
+69,tính thực tế cũng cao so với việc thi lý thuyết lấy điểm .,tính thực tế cũng cao so với việc thi lý thuyết lấy điểm .,training_program,2,Positive,0,Negative,Positive -> Negative,58,14,False,False,False
+82,có up bài cho sinh viên làm thêm bài tập .,có up bài cho sinh viên làm thêm bài tập .,lecturer,2,Positive,0,Negative,Positive -> Negative,42,11,False,False,False
+85,"thầy dạy đường lối mà em cứ ngỡ như em đang trở về thời đó , cách kể chuyện lịch sử qua tuyệt vời , có thể nói nếu tất cả các môn chính trị nào cũng có thầy dạy thì chắc em lên trình chính trị nhiều lắm ạ .","thầy dạy đường lối mà em cứ ngỡ như em đang trở về thời đó , cách kể chuyện lịch sử qua tuyệt vời , có thể nói nếu tất cả các môn chính trị nào cũng có thầy dạy thì chắc em lên trình chính trị nhiều lắm ạ .",lecturer,2,Positive,0,Negative,Positive -> Negative,206,51,False,True,False
+91,cách dạy đổi mới .,cách dạy đổi mới .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,18,5,False,False,True
+121,"ví dụ phù hợp với nội dung kiến thức , hướng dẫn chi tiết .","ví dụ phù hợp với nội dung kiến thức , hướng dẫn chi tiết .",training_program,1,Neutral,2,Positive,Neutral -> Positive,59,15,False,False,True
+123,cần có nhiều giảng viên như cô dạy hơn .,cần có nhiều giảng viên như cô dạy hơn .,lecturer,2,Positive,0,Negative,Positive -> Negative,40,10,False,False,False
+133,đề cương thực hành chi tiết .,đề cương thực hành chi tiết .,training_program,2,Positive,0,Negative,Positive -> Negative,29,7,False,False,False
+153,rất hài lòng nên không có gì không hài lòng .,rất hài lòng nên không có gì không hài lòng .,others,2,Positive,0,Negative,Positive -> Negative,45,11,True,True,False
+157,"gây mê , hay mắng và rất dễ hờn coloncontemn .","gây mê , hay mắng và rất dễ hờn coloncontemn .",lecturer,0,Negative,2,Positive,Negative -> Positive,46,11,False,True,False
+162,giáo viên thực hành .,giáo viên thực hành .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,21,5,False,False,True
+165,"có ba buổi học , chỉ những người tham gia buổi đầu mới biết các buổi tiếp theo .","có ba buổi học , chỉ những người tham gia buổi đầu mới biết các buổi tiếp theo .",training_program,0,Negative,2,Positive,Negative -> Positive,80,19,False,False,False
+178,tâm lý .,tâm lý .,others,1,Neutral,2,Positive,Neutral -> Positive,8,3,False,False,True
+214,cô hoàng toàn không dùng courses hay các phương tiện liên lạc thông báo .,cô hoàng toàn không dùng courses hay các phương tiện liên lạc thông báo .,lecturer,2,Positive,0,Negative,Positive -> Negative,73,15,True,False,False
+227,cho nhiều ví dụ và chỉ rõ hơn .,cho nhiều ví dụ và chỉ rõ hơn .,lecturer,0,Negative,2,Positive,Negative -> Positive,31,9,False,False,False
+235,thời gian học .,thời gian học .,training_program,1,Neutral,0,Negative,Neutral -> Negative,15,4,False,False,True
+239,giảng viên giàu kinh nghiệm sư phạm .,giảng viên giàu kinh nghiệm sư phạm .,lecturer,2,Positive,0,Negative,Positive -> Negative,37,8,False,False,False
+240,giúp đỡ học sinh các bài khó .,giúp đỡ học sinh các bài khó .,lecturer,2,Positive,0,Negative,Positive -> Negative,30,8,False,False,False
+241,"cần tăng những kỹ năng nghe , nói , đọc , viết , tạo môi trường để giao tiếp anh văn hiệu quả .","cần tăng những kỹ năng nghe , nói , đọc , viết , tạo môi trường để giao tiếp anh văn hiệu quả .",training_program,0,Negative,2,Positive,Negative -> Positive,95,24,False,False,False
+247,"hay giải theo cách của mình , chưa giải thích được nhiều thắc mắc của sinh viên .","hay giải theo cách của mình , chưa giải thích được nhiều thắc mắc của sinh viên .",lecturer,2,Positive,0,Negative,Positive -> Negative,81,18,True,False,False
+254,bài tập thực hành sát với lý thuyết .,bài tập thực hành sát với lý thuyết .,training_program,2,Positive,0,Negative,Positive -> Negative,37,9,False,False,False
+256,"không có , giáo viên dạy rất ổn !","không có , giáo viên dạy rất ổn !",lecturer,2,Positive,0,Negative,Positive -> Negative,33,9,True,True,False
+269,cảm ơn thầy giúp cho em hiểu rõ hơn về công việc của một tester .,cảm ơn thầy giúp cho em hiểu rõ hơn về công việc của một tester .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,65,16,False,False,True
+291,sinh viên hiểu thầy mới cho về .,sinh viên hiểu thầy mới cho về .,lecturer,2,Positive,0,Negative,Positive -> Negative,32,8,False,False,False
+292,kỹ những chương cuối .,kỹ những chương cuối .,others,1,Neutral,2,Positive,Neutral -> Positive,22,5,False,False,True
+298,đặt nhiều câu hỏi trong lúc dạy .,đặt nhiều câu hỏi trong lúc dạy .,lecturer,2,Positive,0,Negative,Positive -> Negative,33,8,False,False,False
+301,"thầy không chỉ dạy cho sinh viên về mặt kiến thức , kèm vào đó thầy còn dạy cho sinh viên về đạo đức , tính nhân bản , những kinh nghiệm của thầy khi đi làm .","thầy không chỉ dạy cho sinh viên về mặt kiến thức , kèm vào đó thầy còn dạy cho sinh viên về đạo đức , tính nhân bản , những kinh nghiệm của thầy khi đi làm .",lecturer,2,Positive,0,Negative,Positive -> Negative,158,38,True,False,False
+346,"môn học thực sự cần những kỹ sư , những người làm việc thực tế chia sẻ như những buổi thảo luận , góp ý .","môn học thực sự cần những kỹ sư , những người làm việc thực tế chia sẻ như những buổi thảo luận , góp ý .",training_program,0,Negative,2,Positive,Negative -> Positive,105,26,False,False,False
+356,cả cuộc sống sau này lẫn trong môn học .,cả cuộc sống sau này lẫn trong môn học .,others,1,Neutral,2,Positive,Neutral -> Positive,40,10,False,False,True
+364,"cô cho tài liệu học tập là một trang web , lên đó tự học và làm đồ án .","cô cho tài liệu học tập là một trang web , lên đó tự học và làm đồ án .",lecturer,0,Negative,1,Neutral,Negative -> Neutral,71,20,False,False,True
+388,"học thầy từ đầu học kỳ một đến tận hết học kỳ , quả là không sai .","học thầy từ đầu học kỳ một đến tận hết học kỳ , quả là không sai .",lecturer,2,Positive,0,Negative,Positive -> Negative,66,18,True,False,False
+396,"môn học có chương trình , chủ đề để sinh viên dễ nắm bắt và liên tưởng học tập .","môn học có chương trình , chủ đề để sinh viên dễ nắm bắt và liên tưởng học tập .",training_program,2,Positive,0,Negative,Positive -> Negative,80,20,False,False,False
+399,làm việc nhóm .,làm việc nhóm .,training_program,1,Neutral,2,Positive,Neutral -> Positive,15,4,False,False,True
+402,cám ơn thầy fraction cô rất nhiều .,cám ơn thầy fraction cô rất nhiều .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,35,8,False,True,True
+403,cách dạy của thầy nâng cao được khả năng nghe tiếng anh .,cách dạy của thầy nâng cao được khả năng nghe tiếng anh .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,57,13,False,False,True
+426,"thầy nghiêm túc , cách làm việc và yêu cầu đúng bản chất của môn học .","thầy nghiêm túc , cách làm việc và yêu cầu đúng bản chất của môn học .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,70,17,False,False,True
+429,thuyết trình thường xuyên .,thuyết trình thường xuyên .,training_program,0,Negative,1,Neutral,Negative -> Neutral,27,5,False,False,True
+436,làm bài giảng sinh động .,làm bài giảng sinh động .,lecturer,0,Negative,2,Positive,Negative -> Positive,25,6,False,False,False
+439,đã có làm đơn với phòng đào tạo .,đã có làm đơn với phòng đào tạo .,others,1,Neutral,0,Negative,Neutral -> Negative,33,9,False,False,True
+443,có kết hợp với bài tập ví dụ .,có kết hợp với bài tập ví dụ .,training_program,1,Neutral,2,Positive,Neutral -> Positive,30,9,False,False,True
+453,bài tập đầy đủ .,bài tập đầy đủ .,training_program,1,Neutral,2,Positive,Neutral -> Positive,16,5,False,False,True
+457,bài giảng bằng tiếng anh giúp sinh viên tiếp cận ngoại ngữ tốt hơn .,bài giảng bằng tiếng anh giúp sinh viên tiếp cận ngoại ngữ tốt hơn .,training_program,0,Negative,2,Positive,Negative -> Positive,68,15,False,False,False
+458,có cung cấp tài liệu cho sinh viên .,có cung cấp tài liệu cho sinh viên .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,36,9,False,False,True
+473,giảng dạy nghiêm túc .,giảng dạy nghiêm túc .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,22,5,False,False,True
+486,cám ơn cô đã dạy lớp em .,cám ơn cô đã dạy lớp em .,others,2,Positive,1,Neutral,Positive -> Neutral,25,8,False,False,True
+488,ngoài ra còn nhiều kiến thức ngoài .,ngoài ra còn nhiều kiến thức ngoài .,training_program,1,Neutral,2,Positive,Neutral -> Positive,36,8,False,False,True
+495,sự kiên trì của giảng viên với lớp dù sinh viên có mặt khá ít .,sự kiên trì của giảng viên với lớp dù sinh viên có mặt khá ít .,lecturer,2,Positive,0,Negative,Positive -> Negative,63,16,False,True,False
+511,có demo trực tiếp .,có demo trực tiếp .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,19,5,False,False,True
+515,cụ thể doubledot về việc hướng dẫn bài tập về nội dung đó .,cụ thể doubledot về việc hướng dẫn bài tập về nội dung đó .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,59,14,False,False,True
+521,"giảng viên cho bài tập hay , khó .","giảng viên cho bài tập hay , khó .",lecturer,2,Positive,0,Negative,Positive -> Negative,34,9,False,False,False
+528,cách tính điểm cộng của giáo viên có điểm quá trình .,cách tính điểm cộng của giáo viên có điểm quá trình .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,53,12,False,True,True
+529,"em nghĩ thầy dạy hơi chậm so với lớp khác nhưng mà thầy dạy đảm bảo chất lượng , rèn được cho bọn em khả năng làm việc nhóm , thuyết trình , cách trả lời câu hỏi .","em nghĩ thầy dạy hơi chậm so với lớp khác nhưng mà thầy dạy đảm bảo chất lượng , rèn được cho bọn em khả năng làm việc nhóm , thuyết trình , cách trả lời câu hỏi .",lecturer,2,Positive,0,Negative,Positive -> Negative,163,39,False,True,False
+533,"giọng nói của thầy truyền cảm , không gây cảm giác buồn ngủ .","giọng nói của thầy truyền cảm , không gây cảm giác buồn ngủ .",lecturer,2,Positive,0,Negative,Positive -> Negative,61,14,True,False,False
+542,"mang tính chê trách sinh viên về chuyên môn , làm cho tâm lý sinh viên đi xuống , không có hứng thú trong học tập .","mang tính chê trách sinh viên về chuyên môn , làm cho tâm lý sinh viên đi xuống , không có hứng thú trong học tập .",lecturer,0,Negative,2,Positive,Negative -> Positive,115,27,True,False,False
+555,đừng nghĩ mọi thứ tự em đã biết trước hết colonsmile .,đừng nghĩ mọi thứ tự em đã biết trước hết colonsmile .,others,0,Negative,1,Neutral,Negative -> Neutral,54,12,True,False,True
+585,em nghĩ như vậy sẽ tốt hơn vì họ sẽ biết được khả năng của sinh viên trong lớp tới đâu để cho bài thực hành được phù hợp với trình độ của sinh viên .,em nghĩ như vậy sẽ tốt hơn vì họ sẽ biết được khả năng của sinh viên trong lớp tới đâu để cho bài thực hành được phù hợp với trình độ của sinh viên .,training_program,1,Neutral,0,Negative,Neutral -> Negative,149,36,False,False,True
+596,dạy học theo chương trình .,dạy học theo chương trình .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,27,6,False,False,True
+599,dạy kết hợp với các hoạt động liên quan đến bài học để sinh viên dễ dàng nắm và nhớ kiến thức hơn .,dạy kết hợp với các hoạt động liên quan đến bài học để sinh viên dễ dàng nắm và nhớ kiến thức hơn .,lecturer,0,Negative,2,Positive,Negative -> Positive,99,24,False,False,False
+600,tất cả .,tất cả .,others,1,Neutral,2,Positive,Neutral -> Positive,8,3,False,False,True
+618,thân thiện và dễ tiếp thu hơn .,thân thiện và dễ tiếp thu hơn .,lecturer,0,Negative,2,Positive,Negative -> Positive,31,8,False,False,False
+625,phương pháp dạy học .,phương pháp dạy học .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,21,5,False,False,True
+627,tăng thời gian nghe tiếng anh .,tăng thời gian nghe tiếng anh .,training_program,0,Negative,1,Neutral,Negative -> Neutral,31,7,False,False,True
+662,dứt khoát .,dứt khoát .,others,2,Positive,1,Neutral,Positive -> Neutral,11,3,False,False,True
+667,tiết học lúc nào cũng sôi nổi .,tiết học lúc nào cũng sôi nổi .,lecturer,2,Positive,0,Negative,Positive -> Negative,31,8,False,False,False
+670,dạy được .,dạy được .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,10,3,False,False,True
+688,dạy full english .,dạy full english .,lecturer,0,Negative,2,Positive,Negative -> Positive,18,4,False,False,False
+690,tính thực tiễn của môn học .,tính thực tiễn của môn học .,training_program,1,Neutral,2,Positive,Neutral -> Positive,28,7,False,False,True
+699,đảm bảo cho sinh viên không ngủ gật .,đảm bảo cho sinh viên không ngủ gật .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,37,9,True,False,True
+723,cho phép sinh viên chuẩn bị bài trước tiết kiệm thời gian làm thực hành .,cho phép sinh viên chuẩn bị bài trước tiết kiệm thời gian làm thực hành .,training_program,2,Positive,0,Negative,Positive -> Negative,73,16,False,False,False
+726,em thấy thầy giảng hơi bị buồn ngủ .,em thấy thầy giảng hơi bị buồn ngủ .,lecturer,2,Positive,0,Negative,Positive -> Negative,36,9,False,True,False
+731,chúng em đã nghỉ khoảng 4 tuần như thế .,chúng em đã nghỉ khoảng 4 tuần như thế .,others,1,Neutral,0,Negative,Neutral -> Negative,40,10,False,False,True
+737,có thời gian để ngủ trên lớp .,có thời gian để ngủ trên lớp .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,30,8,False,False,True
+746,làm sao có thể tìm thấy điểm không hài lòng được .,làm sao có thể tìm thấy điểm không hài lòng được .,others,2,Positive,0,Negative,Positive -> Negative,50,12,True,False,False
+752,học được nhiều điều mới không nằm trong sách vở .,học được nhiều điều mới không nằm trong sách vở .,others,2,Positive,0,Negative,Positive -> Negative,49,11,True,False,False
+753,"giảng viên truyền đạt kiến thức một cách máy móc , không có hiệu quả , tạo không gian học tập áp lực , chán nản cho sinh viên .","giảng viên truyền đạt kiến thức một cách máy móc , không có hiệu quả , tạo không gian học tập áp lực , chán nản cho sinh viên .",lecturer,2,Positive,0,Negative,Positive -> Negative,127,30,True,False,False
+769,"thầy có thái độ phân biệt , chỉ quan tâm đến một vài sinh viên .","thầy có thái độ phân biệt , chỉ quan tâm đến một vài sinh viên .",lecturer,0,Negative,1,Neutral,Negative -> Neutral,64,16,False,False,True
+773,cho sinh viên hiểu rõ về nội dung môn học .,cho sinh viên hiểu rõ về nội dung môn học .,training_program,0,Negative,2,Positive,Negative -> Positive,43,11,False,False,False
+774,thường xuyên điểm danh .,thường xuyên điểm danh .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,24,5,False,False,True
+776,phương pháp nộp bài của thầy là debug code quay video lấy điểm .,phương pháp nộp bài của thầy là debug code quay video lấy điểm .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,64,14,False,False,True
+779,"mỗi khi chúng em cần hỏi gì , cô đều giúp đỡ .","mỗi khi chúng em cần hỏi gì , cô đều giúp đỡ .",lecturer,2,Positive,0,Negative,Positive -> Negative,46,13,False,False,False
+788,đó là điều mà em mong muốn mỗi khi đến lớp .,đó là điều mà em mong muốn mỗi khi đến lớp .,others,2,Positive,1,Neutral,Positive -> Neutral,44,12,False,False,True
+789,thầy không có dạy .,thầy không có dạy .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,19,5,True,False,True
+792,đây là những ví dụ nhập môn mà các em học sinh lớp 8 - 9 khi bắt đầu được học về quy hoạch động để đi thi học sinh giỏi .,đây là những ví dụ nhập môn mà các em học sinh lớp 8 - 9 khi bắt đầu được học về quy hoạch động để đi thi học sinh giỏi .,training_program,1,Neutral,0,Negative,Neutral -> Negative,121,32,False,False,True
+798,mến cô .,mến cô .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,8,3,False,False,True
+803,"thích nhất phần thuật toán dijktra , vì phần này nhờ cấu trúc rời rạc nên thầy giảng thì em biết .","thích nhất phần thuật toán dijktra , vì phần này nhờ cấu trúc rời rạc nên thầy giảng thì em biết .",lecturer,2,Positive,0,Negative,Positive -> Negative,98,22,False,False,False
+805,"không có , chỉ là do em lười học nên không tiếp thu được .","không có , chỉ là do em lười học nên không tiếp thu được .",others,1,Neutral,0,Negative,Neutral -> Negative,58,15,True,False,True
+844,lý thuyết .,lý thuyết .,training_program,1,Neutral,0,Negative,Neutral -> Negative,11,3,False,False,True
+845,khi được đề cập thì thầy cho đó là mục tiêu cho các bạn tự tìm hiểu nhằm phát huy tốt nhất tư duy .,khi được đề cập thì thầy cho đó là mục tiêu cho các bạn tự tìm hiểu nhằm phát huy tốt nhất tư duy .,training_program,1,Neutral,0,Negative,Neutral -> Negative,99,25,False,False,True
+848,"giảng viên chủ động tận dụng thời gian lên lớp , sắp xếp và nêu rõ các phương pháp và cho sinh viên bài tập và tài liệu đầy đủ hơn .","giảng viên chủ động tận dụng thời gian lên lớp , sắp xếp và nêu rõ các phương pháp và cho sinh viên bài tập và tài liệu đầy đủ hơn .",lecturer,0,Negative,2,Positive,Negative -> Positive,132,32,False,False,False
+851,hệ thống loa không rõ .,hệ thống loa không rõ .,facility,0,Negative,1,Neutral,Negative -> Neutral,23,6,True,False,True
+854,em xin cám ơn !,em xin cám ơn !,others,2,Positive,1,Neutral,Positive -> Neutral,15,5,False,False,True
+856,cô cho nhiều bài tập .,cô cho nhiều bài tập .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,22,6,False,False,True
+861,cần có nhiều giảng viên có phương pháp dạy như thầy wzjwz147 .,cần có nhiều giảng viên có phương pháp dạy như thầy wzjwz147 .,lecturer,2,Positive,0,Negative,Positive -> Negative,62,13,False,False,False
+867,"cô quá chất , đi dạy chỉ cần cái điện thoại .","cô quá chất , đi dạy chỉ cần cái điện thoại .",lecturer,2,Positive,0,Negative,Positive -> Negative,45,12,False,True,False
+868,cô hơi hiền .,cô hơi hiền .,lecturer,2,Positive,0,Negative,Positive -> Negative,13,4,False,True,False
+871,sẽ có thông báo đi học cụ thể trên phòng máy để sửa chữa bài tập cho những ai chưa hiểu rõ cách làm .,sẽ có thông báo đi học cụ thể trên phòng máy để sửa chữa bài tập cho những ai chưa hiểu rõ cách làm .,facility,2,Positive,0,Negative,Positive -> Negative,101,25,True,False,False
+878,giảng dạy ngiêm túc .,giảng dạy ngiêm túc .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,21,5,False,False,True
+880,"phòng máy cũ , nhưng nhìn chung thì không có ảnh hưởng gì vì thầy dạy rất nhiệt tình .","phòng máy cũ , nhưng nhìn chung thì không có ảnh hưởng gì vì thầy dạy rất nhiệt tình .",facility,1,Neutral,0,Negative,Neutral -> Negative,86,20,True,True,True
+883,"giảng viên ít dạy từ mới , cấu trúc ngữ pháp vdotv .","giảng viên ít dạy từ mới , cấu trúc ngữ pháp vdotv .",lecturer,2,Positive,0,Negative,Positive -> Negative,52,13,False,False,False
+886,"dạy bằng tiếng anh , giao lưu vui vẻ .","dạy bằng tiếng anh , giao lưu vui vẻ .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,38,10,False,False,True
+888,"thầy giảng khá chậm rãi , mạch lạc , dễ tiếp thu nên có thể giải đáp được những khúc mắc của học sinh .","thầy giảng khá chậm rãi , mạch lạc , dễ tiếp thu nên có thể giải đáp được những khúc mắc của học sinh .",lecturer,2,Positive,0,Negative,Positive -> Negative,103,25,False,True,False
+909,"nếu có môn học nào trong học kỳ tiếp theo mà thầy giảng dạy được , mong phòng đào tạo điều kiện cho thầy tiếp tục hướng dẫn lần sau .","nếu có môn học nào trong học kỳ tiếp theo mà thầy giảng dạy được , mong phòng đào tạo điều kiện cho thầy tiếp tục hướng dẫn lần sau .",lecturer,2,Positive,0,Negative,Positive -> Negative,133,31,False,False,False
+916,mong cô ở lâu với trường .,mong cô ở lâu với trường .,lecturer,2,Positive,0,Negative,Positive -> Negative,26,7,False,False,False
+931,nói dễ nghe .,nói dễ nghe .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,13,4,False,False,True
+938,cầu kỳ .,cầu kỳ .,others,1,Neutral,0,Negative,Neutral -> Negative,8,3,False,False,True
+944,hy vọng môn nào cũng như môn này thì quá tốt .,hy vọng môn nào cũng như môn này thì quá tốt .,others,2,Positive,0,Negative,Positive -> Negative,46,12,False,True,False
+949,tránh giảng vòng vo và phớt lờ nội dung chính của bài học .,tránh giảng vòng vo và phớt lờ nội dung chính của bài học .,lecturer,0,Negative,2,Positive,Negative -> Positive,59,14,False,False,False
+965,cảm ơn thầy đã sửa bài cho lớp trong những tháng qua .,cảm ơn thầy đã sửa bài cho lớp trong những tháng qua .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,54,13,False,False,True
+970,do khi ra trường các công ty chủ yếu đánh mạnh phần thực hành và vận dụng .,do khi ra trường các công ty chủ yếu đánh mạnh phần thực hành và vận dụng .,others,1,Neutral,0,Negative,Neutral -> Negative,75,18,False,False,True
+971,giáo viên truyền đạt kinh nghiệm thực tế nhiều .,giáo viên truyền đạt kinh nghiệm thực tế nhiều .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,48,10,False,False,True
+980,"xếp nhóm ngẫu nhiên để sinh viên thích nghi với bạn mới , không lệ thuộc vào một nhóm bạn , tích cực tương tác với lớp , không quá nghiêm khắc gây áp lực cho sinh viên , hòa đồng colonlove .","xếp nhóm ngẫu nhiên để sinh viên thích nghi với bạn mới , không lệ thuộc vào một nhóm bạn , tích cực tương tác với lớp , không quá nghiêm khắc gây áp lực cho sinh viên , hòa đồng colonlove .",lecturer,2,Positive,0,Negative,Positive -> Negative,190,43,True,True,False
+981,"tăng tiết môn học thực hành , mở rộng bài tập để ứng dụng vào thực tế .","tăng tiết môn học thực hành , mở rộng bài tập để ứng dụng vào thực tế .",training_program,0,Negative,2,Positive,Negative -> Positive,71,18,False,False,False
+995,đảm bảo đủ giờ lên lớp .,đảm bảo đủ giờ lên lớp .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,24,7,False,False,True
+1020,thêm giờ sửa bài tập các chương sau .,thêm giờ sửa bài tập các chương sau .,training_program,0,Negative,1,Neutral,Negative -> Neutral,37,9,False,False,True
+1031,nhanh nhẹn .,nhanh nhẹn .,lecturer,2,Positive,0,Negative,Positive -> Negative,12,3,False,False,False
+1059,được đăng trên website môn học .,được đăng trên website môn học .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,32,7,False,False,True
+1074,"cách dạy sinh động , không máy móc .","cách dạy sinh động , không máy móc .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,36,9,True,False,True
+1075,các bài tập thực hành và hoạt động giảng dạy của thầy đáp ứng đủ yêu cầu cơ bản của môn học .,các bài tập thực hành và hoạt động giảng dạy của thầy đáp ứng đủ yêu cầu cơ bản của môn học .,training_program,2,Positive,0,Negative,Positive -> Negative,93,23,False,False,False
+1078,giảng viên chưa đi sâu vào vấn đề bài học .,giảng viên chưa đi sâu vào vấn đề bài học .,lecturer,2,Positive,0,Negative,Positive -> Negative,43,11,True,False,False
+1085,sự tận tình .,sự tận tình .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,13,4,False,False,True
+1087,"qua hai học kỳ được học các môn học do thầy wzjwz110 giảng dạy , thầy dạy rất được .","qua hai học kỳ được học các môn học do thầy wzjwz110 giảng dạy , thầy dạy rất được .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,84,20,False,True,True
+1090,hài lòng với chất lượng giảng dạy của giảng viên này .,hài lòng với chất lượng giảng dạy của giảng viên này .,lecturer,2,Positive,0,Negative,Positive -> Negative,54,12,False,False,False
+1101,không làm bài thuyết trình nhưng vẫn được nộp báo cáo .,không làm bài thuyết trình nhưng vẫn được nộp báo cáo .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,55,12,True,False,True
+1107,thầy dạy đủ nội dung bài học .,thầy dạy đủ nội dung bài học .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,30,8,False,False,True
+1111,có thể nhiều bạn thích nhưng bản thân mình thấy thầy nói một vấn đề hơi dài dòng .,có thể nhiều bạn thích nhưng bản thân mình thấy thầy nói một vấn đề hơi dài dòng .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,82,19,False,True,True
+1131,he fixes our tasks thoroughly .,he fixes our tasks thoroughly .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,31,6,False,False,True
+1150,lên lớp đều .,lên lớp đều .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,13,4,False,False,True
+1152,một số lúc .,một số lúc .,others,1,Neutral,0,Negative,Neutral -> Negative,12,4,False,False,True
+1186,có thể làm demo trực tiếp người ở dưới làm theo .,có thể làm demo trực tiếp người ở dưới làm theo .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,49,12,False,False,True
+1201,"đối với cô wzjwz32 , cô rất tận tình , giải đáp thắc mắc và hướng đến sinh viên cùng trao đổi đối với y , hoàn toàn tách biệt với sinh viên , không có hướng trao đổi mà là hướng tra khảo kiến thức sinh viên .","đối với cô wzjwz32 , cô rất tận tình , giải đáp thắc mắc và hướng đến sinh viên cùng trao đổi đối với y , hoàn toàn tách biệt với sinh viên , không có hướng trao đổi mà là hướng tra khảo kiến thức sinh viên .",lecturer,1,Neutral,2,Positive,Neutral -> Positive,208,49,True,True,True
+1209,tạm thời chưa có .,tạm thời chưa có .,others,1,Neutral,0,Negative,Neutral -> Negative,18,5,True,False,True
+1217,nếu yêu cầu bài tập thì có thể nộp giấy riêng cho cô .,nếu yêu cầu bài tập thì có thể nộp giấy riêng cho cô .,training_program,1,Neutral,0,Negative,Neutral -> Negative,54,14,False,False,True
+1244,thầy dạy hơi khó hiểu nhưng rất kỹ .,thầy dạy hơi khó hiểu nhưng rất kỹ .,lecturer,2,Positive,0,Negative,Positive -> Negative,36,9,False,True,False
+1274,lớp buồn không có ý kiến nhiều .,lớp buồn không có ý kiến nhiều .,others,0,Negative,1,Neutral,Negative -> Neutral,32,8,True,False,True
+1287,giáo trình mới .,giáo trình mới .,others,1,Neutral,0,Negative,Neutral -> Negative,16,4,False,False,True
+1306,"mới đầu tiên em nghĩ thầy khó tính gây áp lực cho em , thầy cho làm deadline quá trời mà những lớp khác không có , nhưng đến bây giờ em mới hiểu nhờ thầy em biết được nhiều dạng bài tập hơn , thầy thích hợp dạy môn kiến trúc máy tính , nhưng mà thầy dạy phần cứng hay hơn ấy ạ .","mới đầu tiên em nghĩ thầy khó tính gây áp lực cho em , thầy cho làm deadline quá trời mà những lớp khác không có , nhưng đến bây giờ em mới hiểu nhờ thầy em biết được nhiều dạng bài tập hơn , thầy thích hợp dạy môn kiến trúc máy tính , nhưng mà thầy dạy phần cứng hay hơn ấy ạ .",lecturer,2,Positive,0,Negative,Positive -> Negative,278,66,True,True,False
+1330,không ạ .,không ạ .,others,1,Neutral,0,Negative,Neutral -> Negative,9,3,True,False,True
+1335,thầy nên cho nhiều ví dụ hơn .,thầy nên cho nhiều ví dụ hơn .,lecturer,2,Positive,0,Negative,Positive -> Negative,30,8,False,False,False
+1338,còn nghỉ giữa buổi khá nhiều và làm tốn thời gian vô ích .,còn nghỉ giữa buổi khá nhiều và làm tốn thời gian vô ích .,lecturer,2,Positive,0,Negative,Positive -> Negative,58,14,False,True,False
+1351,"thầy dạy hay , truyền đạt tốt , mong phòng công tác sinh viên liên hệ thầy để có phương pháp chiến lược dạy số kiến thức đó nhưng với thời gian ít hơn , chứ nếu một bài dạy trong một năm thì sinh viên thế nào chẳng giỏi .","thầy dạy hay , truyền đạt tốt , mong phòng công tác sinh viên liên hệ thầy để có phương pháp chiến lược dạy số kiến thức đó nhưng với thời gian ít hơn , chứ nếu một bài dạy trong một năm thì sinh viên thế nào chẳng giỏi .",lecturer,2,Positive,0,Negative,Positive -> Negative,221,51,True,False,False
+1356,cô có nhiều hoạt động trong lớp học khiến cho môn học dễ tiếp thu hơn .,cô có nhiều hoạt động trong lớp học khiến cho môn học dễ tiếp thu hơn .,lecturer,2,Positive,0,Negative,Positive -> Negative,71,17,False,False,False
+1359,"nói hơi nhanh , cho bài tập thêm hơi khó .","nói hơi nhanh , cho bài tập thêm hơi khó .",lecturer,2,Positive,0,Negative,Positive -> Negative,42,11,False,True,False
+1363,slide bài giảng chưa được đưa lên .,slide bài giảng chưa được đưa lên .,training_program,2,Positive,0,Negative,Positive -> Negative,35,8,True,False,False
+1378,dạy tương đối đầy đủ chương trình .,dạy tương đối đầy đủ chương trình .,training_program,1,Neutral,2,Positive,Neutral -> Positive,35,8,False,False,True
+1381,có giáo trình cho môn học .,có giáo trình cho môn học .,training_program,2,Positive,0,Negative,Positive -> Negative,27,7,False,False,False
+1382,thực hành trên lớp .,thực hành trên lớp .,training_program,1,Neutral,0,Negative,Neutral -> Negative,20,5,False,False,True
+1408,tài liệu và slide cập nhật kịp thời .,tài liệu và slide cập nhật kịp thời .,training_program,2,Positive,0,Negative,Positive -> Negative,37,9,False,False,False
+1421,với lại đặc thù sinh viên trường em nó khác cô ạ .,với lại đặc thù sinh viên trường em nó khác cô ạ .,others,1,Neutral,0,Negative,Neutral -> Negative,50,13,False,False,True
+1422,thầy dạy ổn ạ .,thầy dạy ổn ạ .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,15,5,False,False,True
+1427,quá nhiều kiến thức cần nắm nhưng thời gian có hạn .,quá nhiều kiến thức cần nắm nhưng thời gian có hạn .,training_program,1,Neutral,0,Negative,Neutral -> Negative,52,12,False,True,True
+1447,thầy dạy khá ổn .,thầy dạy khá ổn .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,17,5,False,True,True
+1450,thêm nhiều bài tập hay .,thêm nhiều bài tập hay .,training_program,1,Neutral,2,Positive,Neutral -> Positive,24,6,False,False,True
+1463,thuyết trình trước lớp bằng tiếng anh theo chủ đề .,thuyết trình trước lớp bằng tiếng anh theo chủ đề .,training_program,2,Positive,1,Neutral,Positive -> Neutral,51,11,False,False,True
+1482,không song song với kiến thức được học ở lớp lý thuyết .,không song song với kiến thức được học ở lớp lý thuyết .,training_program,2,Positive,0,Negative,Positive -> Negative,56,13,True,False,False
+1484,có sử dụng website môn học để trao đổi tài liệu .,có sử dụng website môn học để trao đổi tài liệu .,lecturer,2,Positive,0,Negative,Positive -> Negative,49,12,False,False,False
+1485,thường xuyên đăng slide bài giảng lên hệ thống moodle .,thường xuyên đăng slide bài giảng lên hệ thống moodle .,lecturer,2,Positive,0,Negative,Positive -> Negative,55,11,False,False,False
+1487,thầy không up slide bài giảng lên website môn học .,thầy không up slide bài giảng lên website môn học .,lecturer,2,Positive,0,Negative,Positive -> Negative,51,11,True,False,False
+1488,nhiều bài tập về nhà .,nhiều bài tập về nhà .,training_program,0,Negative,1,Neutral,Negative -> Neutral,22,6,False,False,True
+1505,thầy dạy tạm ổn .,thầy dạy tạm ổn .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,17,5,False,False,True
+1511,không có điều gì không hài lòng .,không có điều gì không hài lòng .,others,2,Positive,1,Neutral,Positive -> Neutral,33,8,True,False,True
+1514,cho các nhóm lên trình bày để tránh việc các bạn copy bài trên mạng và không hiểu bài .,cho các nhóm lên trình bày để tránh việc các bạn copy bài trên mạng và không hiểu bài .,lecturer,2,Positive,0,Negative,Positive -> Negative,87,20,True,False,False
+1518,em chỉ đăng ký học để chuyển điểm nên em không biết .,em chỉ đăng ký học để chuyển điểm nên em không biết .,training_program,1,Neutral,0,Negative,Neutral -> Negative,53,13,True,False,True
+1527,"nghiêm khắc trong khi dạy , kiến thức chuyên ngành cao .","nghiêm khắc trong khi dạy , kiến thức chuyên ngành cao .",lecturer,0,Negative,2,Positive,Negative -> Positive,56,12,False,False,False
+1550,có nhiều ví dụ và giải thích rõ hơn .,có nhiều ví dụ và giải thích rõ hơn .,lecturer,0,Negative,2,Positive,Negative -> Positive,37,10,False,False,False
+1555,"thầy dạy có tâm , nhiệt tình nhưng mà nói hơi nhanh chút xíu .","thầy dạy có tâm , nhiệt tình nhưng mà nói hơi nhanh chút xíu .",lecturer,1,Neutral,0,Negative,Neutral -> Negative,62,15,False,True,True
+1560,"thầy dạy dễ hiểu , những phần khó hiểu thầy hay viết outline .","thầy dạy dễ hiểu , những phần khó hiểu thầy hay viết outline .",lecturer,2,Positive,0,Negative,Positive -> Negative,62,14,False,False,False
+1565,có sự phối hợp chặt chẽ giữa giáo viên lý thuyết và thực hành .,có sự phối hợp chặt chẽ giữa giáo viên lý thuyết và thực hành .,lecturer,2,Positive,0,Negative,Positive -> Negative,63,15,False,False,False
+1576,"tận tình , không có thời gian chết .","tận tình , không có thời gian chết .",lecturer,2,Positive,0,Negative,Positive -> Negative,36,9,True,False,False
+1602,"dạy nhanh , dễ hiểu , nhấn mạnh những phần quan trọng .","dạy nhanh , dễ hiểu , nhấn mạnh những phần quan trọng .",lecturer,2,Positive,0,Negative,Positive -> Negative,55,13,False,False,False
+1608,khả năng truyền đạt kiến thức cao .,khả năng truyền đạt kiến thức cao .,lecturer,2,Positive,0,Negative,Positive -> Negative,35,8,False,False,False
+1612,giờ là 2014 rồi !,giờ là 2014 rồi !,others,1,Neutral,0,Negative,Neutral -> Negative,17,5,False,False,True
+1617,"nhiệt tình , khá dễ tính trong việc báo cáo các lab , có thể để nhiều lab đến cuối kỳ báo cáo một lần .","nhiệt tình , khá dễ tính trong việc báo cáo các lab , có thể để nhiều lab đến cuối kỳ báo cáo một lần .",lecturer,2,Positive,0,Negative,Positive -> Negative,103,26,False,True,False
+1624,giáo viên tạo nhiều cơ hội cho sinh viên được luyện nói tiếng anh trên lớp .,giáo viên tạo nhiều cơ hội cho sinh viên được luyện nói tiếng anh trên lớp .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,76,17,False,False,True
+1650,tổ chức tham quan doanh nghiệp .,tổ chức tham quan doanh nghiệp .,training_program,2,Positive,0,Negative,Positive -> Negative,32,7,False,False,False
+1660,thầy cho bài tập ví dụ làm ngay trên giờ học lý thuyết nên dễ nhớ hơn và nếu có chưa hiểu chỗ nào ngay trên ví dụ cũng đc thầy giải đáp ngay .,thầy cho bài tập ví dụ làm ngay trên giờ học lý thuyết nên dễ nhớ hơn và nếu có chưa hiểu chỗ nào ngay trên ví dụ cũng đc thầy giải đáp ngay .,lecturer,2,Positive,0,Negative,Positive -> Negative,142,35,True,False,False
+1665,mong thầy giảng dạy ở những môn tiếp theo .,mong thầy giảng dạy ở những môn tiếp theo .,lecturer,2,Positive,0,Negative,Positive -> Negative,43,10,False,False,False
+1672,phần thực hành này học 3 buổi .,phần thực hành này học 3 buổi .,training_program,1,Neutral,0,Negative,Neutral -> Negative,31,8,False,False,True
+1677,omg .,omg .,others,0,Negative,1,Neutral,Negative -> Neutral,5,2,False,False,True
+1683,"có mở rộng nội dung giới thiệu về một số nền tẳng mới như doubledot blackbery , tizen nền tảng đa ứng dụng doubledot phonegap , titanium , zun .","có mở rộng nội dung giới thiệu về một số nền tẳng mới như doubledot blackbery , tizen nền tảng đa ứng dụng doubledot phonegap , titanium , zun .",training_program,2,Positive,0,Negative,Positive -> Negative,144,30,False,False,False
+1693,"cho sinh viên nói với bạn , giao tiếp tất cả trong lớp bằng tiếng anh .","cho sinh viên nói với bạn , giao tiếp tất cả trong lớp bằng tiếng anh .",training_program,1,Neutral,2,Positive,Neutral -> Positive,71,17,False,False,True
+1696,hồ trợ tốt cho sinh viên tự tìm hiểu .,hồ trợ tốt cho sinh viên tự tìm hiểu .,lecturer,2,Positive,0,Negative,Positive -> Negative,38,10,False,False,False
+1731,nên hướng dẫn cụ thể và có ví dụ dễ hiểu cho từng nội dung môn học .,nên hướng dẫn cụ thể và có ví dụ dễ hiểu cho từng nội dung môn học .,lecturer,0,Negative,2,Positive,Negative -> Positive,68,18,False,False,False
+1745,"cách dạy của thầy cứ như là đọc chữ trong slide ra , không bao giờ có ví dụ , có demo cụ thể , sinh động .","cách dạy của thầy cứ như là đọc chữ trong slide ra , không bao giờ có ví dụ , có demo cụ thể , sinh động .",lecturer,0,Negative,2,Positive,Negative -> Positive,106,28,True,False,False
+1748,được trải nghiệm thực tế sẽ giúp cho môn học thêm phần thú vị và sự thú vị đó sẽ tạp động lực cho sinh viên tự tìm hiểu sau này .,được trải nghiệm thực tế sẽ giúp cho môn học thêm phần thú vị và sự thú vị đó sẽ tạp động lực cho sinh viên tự tìm hiểu sau này .,training_program,0,Negative,2,Positive,Negative -> Positive,129,32,False,False,False
+1761,tương tác với sinh viên .,tương tác với sinh viên .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,25,6,False,False,True
+1762,giữ nguyên hình thức cũ !,giữ nguyên hình thức cũ !,others,1,Neutral,0,Negative,Neutral -> Negative,25,6,False,False,True
+1763,điểm danh vấn đề đi học thông qua việc lên sửa bài tập hơi gắt chút .,điểm danh vấn đề đi học thông qua việc lên sửa bài tập hơi gắt chút .,training_program,0,Negative,1,Neutral,Negative -> Neutral,69,17,False,True,True
+1768,có nhiều thời gian hơn để gặp giáo viên và thực hành trên lớp .,có nhiều thời gian hơn để gặp giáo viên và thực hành trên lớp .,training_program,1,Neutral,0,Negative,Neutral -> Negative,63,15,False,False,True
+1769,"giải thích tất cả nội dung mới , nói sơ lược về nội dung cũ .","giải thích tất cả nội dung mới , nói sơ lược về nội dung cũ .",lecturer,2,Positive,0,Negative,Positive -> Negative,61,16,False,False,False
+1780,nên nhiều vấn đề thầy giảng còn hơi mông lung khó hiểu .,nên nhiều vấn đề thầy giảng còn hơi mông lung khó hiểu .,lecturer,2,Positive,0,Negative,Positive -> Negative,56,13,False,True,False
+1786,"giảng viên tận tình , không khí giờ học không áp lực .","giảng viên tận tình , không khí giờ học không áp lực .",lecturer,2,Positive,0,Negative,Positive -> Negative,54,13,True,False,False
+1788,"viết bài nhiều , học ngoài giờ nhiều .","viết bài nhiều , học ngoài giờ nhiều .",lecturer,2,Positive,0,Negative,Positive -> Negative,38,9,False,False,False
+1806,"hơi nghiêm quá , nhưng không vấn đề , rất ok .","hơi nghiêm quá , nhưng không vấn đề , rất ok .",lecturer,2,Positive,0,Negative,Positive -> Negative,46,12,True,True,False
+1813,làm đồ án phải báo cáo mỗi 2 tuần .,làm đồ án phải báo cáo mỗi 2 tuần .,lecturer,2,Positive,0,Negative,Positive -> Negative,35,10,False,False,False
+1818,được nói cặp .,được nói cặp .,lecturer,2,Positive,0,Negative,Positive -> Negative,14,4,False,False,False
+1841,đưa ra lịch thự hành các môn trước khi đăng ký môn học .,đưa ra lịch thự hành các môn trước khi đăng ký môn học .,training_program,0,Negative,1,Neutral,Negative -> Neutral,56,14,False,False,True
+1846,nói chung là không có vấn đề tiêu cực với phương pháp của cô .,nói chung là không có vấn đề tiêu cực với phương pháp của cô .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,62,15,True,True,True
+1849,vì thời gian trong lớp tập trung hơn .,vì thời gian trong lớp tập trung hơn .,others,1,Neutral,0,Negative,Neutral -> Negative,38,9,False,False,True
+1869,"có nhiều hoạt động thiết thực , cách nói hấp dẫn .","có nhiều hoạt động thiết thực , cách nói hấp dẫn .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,50,12,False,False,True
+1870,lớp có 2 giảng viên hướng dẫn là cô wzjwz90 và thầy wzjwz91 .,lớp có 2 giảng viên hướng dẫn là cô wzjwz90 và thầy wzjwz91 .,others,1,Neutral,2,Positive,Neutral -> Positive,61,14,False,False,True
+1878,"kiến thức thu được là con số 0 , ngao ngán với bài tập cách giảng dạy của giảng viên .","kiến thức thu được là con số 0 , ngao ngán với bài tập cách giảng dạy của giảng viên .",lecturer,0,Negative,2,Positive,Negative -> Positive,86,21,False,False,False
+1910,ví dụ của thầy cũng chưa rõ ràng .,ví dụ của thầy cũng chưa rõ ràng .,lecturer,2,Positive,0,Negative,Positive -> Negative,34,9,True,False,False
+1925,dạy học nhiệt tình giải nhiều bài tập khó mà bọn em làm không ra .,dạy học nhiệt tình giải nhiều bài tập khó mà bọn em làm không ra .,lecturer,2,Positive,0,Negative,Positive -> Negative,66,16,True,False,False
+1932,cố chấp .,cố chấp .,others,0,Negative,2,Positive,Negative -> Positive,9,3,False,False,False
+1947,cứ lo tụi em không hiểu mà dạy đi dạy lại tới khi hiểu rõ vấn đề mới qua phần mới .,cứ lo tụi em không hiểu mà dạy đi dạy lại tới khi hiểu rõ vấn đề mới qua phần mới .,lecturer,2,Positive,0,Negative,Positive -> Negative,83,22,True,False,False
+1948,thầy quá khắt khe .,thầy quá khắt khe .,lecturer,0,Negative,2,Positive,Negative -> Positive,19,5,False,True,False
+1952,vì thầy không đến lớp giảng dạy bữa nào cả nên em không biết nhận xét .,vì thầy không đến lớp giảng dạy bữa nào cả nên em không biết nhận xét .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,71,17,True,False,True
+1955,"em được biết đây là kỳ dạy cuối cùng của thầy nên em chúc thầy sức khỏe dồi dào , gia đình hạnh phúc .","em được biết đây là kỳ dạy cuối cùng của thầy nên em chúc thầy sức khỏe dồi dào , gia đình hạnh phúc .",lecturer,1,Neutral,2,Positive,Neutral -> Positive,102,25,False,False,True
+1956,cho sinh viên những bài tập cơ bản để tìm hiểu về bài giảng lý thuyết .,cho sinh viên những bài tập cơ bản để tìm hiểu về bài giảng lý thuyết .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,71,17,False,False,True
+1970,mặc dù có kiến thức tốt !,mặc dù có kiến thức tốt !,others,1,Neutral,2,Positive,Neutral -> Positive,25,7,False,False,True
+1998,nhiều ví dụ được đưa ra để phục vụ cho bài học .,nhiều ví dụ được đưa ra để phục vụ cho bài học .,training_program,2,Positive,0,Negative,Positive -> Negative,48,13,False,False,False
+2005,"nhắc nhở sinh viên là ý tốt của thầy , nhưng thật sự tụi em thấy rất áp lực với môn học này .","nhắc nhở sinh viên là ý tốt của thầy , nhưng thật sự tụi em thấy rất áp lực với môn học này .",lecturer,0,Negative,2,Positive,Negative -> Positive,93,24,False,True,False
+2015,thầy luôn tạo một vẻ bề ngoài khiến cho sinh viên căng thẳng khi học .,thầy luôn tạo một vẻ bề ngoài khiến cho sinh viên căng thẳng khi học .,lecturer,0,Negative,2,Positive,Negative -> Positive,70,16,False,False,False
+2020,mặc dù thầy bận công tác nhưng vẫn làm video hỗ trợ tụi em học tập .,mặc dù thầy bận công tác nhưng vẫn làm video hỗ trợ tụi em học tập .,lecturer,2,Positive,0,Negative,Positive -> Negative,68,17,False,False,False
+2021,"cung cấp giáo trình đầy đủ , phiên bản có thể xem được trên máy tính pdf hoặc doc .","cung cấp giáo trình đầy đủ , phiên bản có thể xem được trên máy tính pdf hoặc doc .",training_program,2,Positive,0,Negative,Positive -> Negative,83,20,False,False,False
+2027,chỉ cần cho bài tập qua web môn học sinh viên sẽ làm .,chỉ cần cho bài tập qua web môn học sinh viên sẽ làm .,training_program,1,Neutral,0,Negative,Neutral -> Negative,54,14,False,False,True
+2044,giúp sinh viên tiếp thu kiến thức nhưng không làm nhàm chán .,giúp sinh viên tiếp thu kiến thức nhưng không_nhàm_chán dễ hiểu thú vị .,lecturer,0,Negative,2,Positive,Negative -> Positive,61,14,False,False,False
+2049,"bài tập thầy cho cũng đòi hỏi phải đến lớp , nghe giảng và phải hiểu thật sự mới làm được .","bài tập thầy cho cũng đòi hỏi phải đến lớp , nghe giảng và phải hiểu thật sự mới làm được .",training_program,1,Neutral,0,Negative,Neutral -> Negative,91,22,False,False,True
+2073,chỉ cần khoảng 60% gần tương ứng với nội dung thi là đủ .,chỉ cần khoảng 60% gần tương ứng với nội dung thi là đủ .,training_program,1,Neutral,0,Negative,Neutral -> Negative,57,14,False,False,True
+2075,có 3 vấn đề tôi không hài lòng và rất là bức xúc về giảng viên .,có 3 vấn đề tôi không hài lòng và rất là bức xúc về giảng viên .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,64,17,True,True,True
+2084,"thầy thường chia sẻ rất nhiều bài viết , nghiên cứu khoa học , và các sản phẩm ứng dụng mà thầy thực hiện .","thầy thường chia sẻ rất nhiều bài viết , nghiên cứu khoa học , và các sản phẩm ứng dụng mà thầy thực hiện .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,107,25,False,True,True
+2109,truyền đạt bài học .,truyền đạt bài học .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,20,5,False,False,True
+2120,theo chủ quan của cá nhân tôi cô wzjwz248 là người truyền đạt kiến thức tốt nhất từ trước tới giờ so với những giảng viên mà tôi từng biết .,theo chủ quan của cá nhân tôi cô wzjwz248 là người truyền đạt kiến thức tốt nhất từ trước tới giờ so với những giảng viên mà tôi từng biết .,lecturer,2,Positive,0,Negative,Positive -> Negative,140,31,False,False,False
+2135,cái này vấn đề chung của cả nước mất rồi colonhihi .,cái này vấn đề chung của cả nước mất rồi colonhihi .,others,1,Neutral,0,Negative,Neutral -> Negative,52,12,False,False,True
+2158,có lời cho công việc sau này của mình không .,có lời cho công việc sau này của mình không .,others,0,Negative,1,Neutral,Negative -> Neutral,45,11,True,False,True
+2162,"hài lòng nhất là việc rep mail của thầy , cực nhanh trừ thứ bảy và chủ nhật thầy giải lao không rep mail .","hài lòng nhất là việc rep mail của thầy , cực nhanh trừ thứ bảy và chủ nhật thầy giải lao không rep mail .",lecturer,2,Positive,0,Negative,Positive -> Negative,106,25,True,True,False
+2172,chỉ cần cho bài tập rồi làm nộp .,chỉ cần cho bài tập rồi làm nộp .,training_program,1,Neutral,0,Negative,Neutral -> Negative,33,9,False,False,True
+2183,"sinh viên xin được vắng do các hoạt động bên đoàn , hội , chi bộ nhưng giáo viên không cho phép .","sinh viên xin được vắng do các hoạt động bên đoàn , hội , chi bộ nhưng giáo viên không cho phép .",lecturer,0,Negative,1,Neutral,Negative -> Neutral,97,23,True,False,True
+2187,"đến với lớp học của cô wzjwz216 , sinh viên có thể tự nhiên cải thiện kỹ năng giao tiếp của bản thân .","đến với lớp học của cô wzjwz216 , sinh viên có thể tự nhiên cải thiện kỹ năng giao tiếp của bản thân .",lecturer,2,Positive,0,Negative,Positive -> Negative,102,24,False,False,False
+2199,bài tập và hướng dẫn giải bài tập trên lớp .,bài tập và hướng dẫn giải bài tập trên lớp .,training_program,1,Neutral,2,Positive,Neutral -> Positive,44,11,False,False,True
+2206,cách tính điểm chi tiết .,cách tính điểm chi tiết .,lecturer,0,Negative,2,Positive,Negative -> Positive,25,6,False,False,False
+2217,"vui tính , tận tình chỉ dạy , nhưng nhiều nội dung giảng chưa kỹ và khó hiểu .","vui tính , tận tình chỉ dạy , nhưng nhiều nội dung giảng chưa kỹ và khó hiểu .",lecturer,2,Positive,0,Negative,Positive -> Negative,78,19,True,False,False
+2247,đó là điều mà em ngưỡng mộ nhất .,đó là điều mà em ngưỡng mộ nhất .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,33,9,False,False,True
+2250,"bổ sung nhiều bài tập , hướng dẫn thảo luận tại lớp .","bổ sung nhiều bài tập , hướng dẫn thảo luận tại lớp .",training_program,0,Negative,2,Positive,Negative -> Positive,53,13,False,False,False
+2261,góp ý cho thầy .,góp ý cho thầy .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,16,5,False,False,True
+2264,em đóng góp cũng chỉ mong để sau này các lớp xử lý ngôn ngữ tự nhiên đông hơn và nhiều sinh viên chọn hơn .,em đóng góp cũng chỉ mong để sau này các lớp xử lý ngôn ngữ tự nhiên đông hơn và nhiều sinh viên chọn hơn .,training_program,2,Positive,0,Negative,Positive -> Negative,107,26,False,False,False
+2273,thầy dạy ổn .,thầy dạy ổn .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,13,4,False,False,True
+2275,thầy có vẻ như không có trình độ sư phạm .,thầy có vẻ như không có trình độ sư phạm .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,42,11,True,False,True
+2290,"giảng viên thực hành nhiều bài thực hành trực quan , giảng dễ hiểu .","giảng viên thực hành nhiều bài thực hành trực quan , giảng dễ hiểu .",lecturer,0,Negative,2,Positive,Negative -> Positive,68,15,False,False,False
+2304,giảng viên nói nhiều về startup cho sinh viên .,giảng viên nói nhiều về startup cho sinh viên .,lecturer,2,Positive,0,Negative,Positive -> Negative,47,10,False,False,False
+2316,"cần , kiệm , liêm , chính .","cần , kiệm , liêm , chính .",others,2,Positive,0,Negative,Positive -> Negative,27,8,False,False,False
+2317,thầy dạy rất vui nhưng đôi khi còn rất khó tính .,thầy dạy rất vui nhưng đôi khi còn rất khó tính .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,49,12,False,True,True
+2323,kiến thức chuyên môn và nội dung dạy .,kiến thức chuyên môn và nội dung dạy .,training_program,1,Neutral,2,Positive,Neutral -> Positive,38,9,False,False,True
+2337,cho bài tập từ dễ tới khó .,cho bài tập từ dễ tới khó .,training_program,1,Neutral,0,Negative,Neutral -> Negative,27,8,False,False,True
+2344,"thầy dạy hơi nhiều , nhưng làm bài tập tốt và sát với đề .","thầy dạy hơi nhiều , nhưng làm bài tập tốt và sát với đề .",lecturer,2,Positive,0,Negative,Positive -> Negative,58,15,False,True,False
+2351,thầy nói ít nhưng em hiểu nhiều hơn .,thầy nói ít nhưng em hiểu nhiều hơn .,lecturer,2,Positive,0,Negative,Positive -> Negative,37,9,False,False,False
+2355,tuy nhiên thầy ít đùa .,tuy nhiên thầy ít đùa .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,23,6,False,False,True
+2365,lắng nghe cách giải quyết vấn đề của sinh viên .,lắng nghe cách giải quyết vấn đề của sinh viên .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,48,11,False,False,True
+2369,nên cho thực hành nhiều hơn .,nên cho thực hành nhiều hơn .,training_program,2,Positive,0,Negative,Positive -> Negative,29,7,False,False,False
+2374,hỗ trợ sinh viên làm đồ án .,hỗ trợ sinh viên làm đồ án .,lecturer,2,Positive,0,Negative,Positive -> Negative,28,8,False,False,False
+2391,"bài tập thầy cho quá khó , nhưng không sao đề ra như vậy mới nâng cao trình độ của tụi em .","bài tập thầy cho quá khó , nhưng không sao đề ra như vậy mới nâng cao trình độ của tụi em .",training_program,2,Positive,0,Negative,Positive -> Negative,91,23,True,True,False
+2396,giải đáp thắc mắc có vẻ sai .,giải đáp thắc mắc có vẻ sai .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,29,8,False,False,True
+2412,thầy có kiến thức nhưng không được dạy đúng môn điểm mạnh .,thầy có kiến thức nhưng không được dạy đúng môn điểm mạnh .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,59,13,True,False,True
+2431,kiến thức tổng hợp .,kiến thức tổng hợp .,others,1,Neutral,2,Positive,Neutral -> Positive,20,5,False,False,True
+2447,chú thích những phần cần phải tập trung .,chú thích những phần cần phải tập trung .,others,1,Neutral,0,Negative,Neutral -> Negative,41,9,False,False,True
+2456,cô cho làm đồ án nhóm với lại cho bài tập theo từng tuần nên sinh viên có thời gian sắp xếp để làm bài .,cô cho làm đồ án nhóm với lại cho bài tập theo từng tuần nên sinh viên có thời gian sắp xếp để làm bài .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,104,26,False,False,True
+2461,tập trung thực hành kiến thức trọng tâm của giờ ký thuyết .,tập trung thực hành kiến thức trọng tâm của giờ ký thuyết .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,59,13,False,False,True
+2462,"thiếu nhiệt tình trong giảng dạy , hay có thái độ không tốt nói những điều không hay về sinh viên , tạo áp lực trong giờ học .","thiếu nhiệt tình trong giảng dạy , hay có thái độ không tốt nói những điều không hay về sinh viên , tạo áp lực trong giờ học .",lecturer,0,Negative,2,Positive,Negative -> Positive,126,29,True,False,False
+2470,"dạy liên hệ thực tế , giảng dễ hiểu .","dạy liên hệ thực tế , giảng dễ hiểu .",lecturer,0,Negative,2,Positive,Negative -> Positive,37,10,False,False,False
+2473,wzjwz217 là thầy nào ?,wzjwz217 là thầy nào ?,others,0,Negative,2,Positive,Negative -> Positive,22,5,False,False,False
+2478,"giảng viên khiến sinh viên có khoảng cách , khó gần gũi .","giảng viên khiến sinh viên có khoảng cách , khó gần gũi .",lecturer,0,Negative,2,Positive,Negative -> Positive,57,13,False,False,False
+2505,cứ theo tiến độ của môn học .,cứ theo tiến độ của môn học .,training_program,1,Neutral,0,Negative,Neutral -> Negative,29,8,False,False,True
+2542,"tuy em ít đến lớp nhưng có bài khó hiểu em email hỏi thầy , thầy giải đáp rất tận tình , còn có demo nữa .","tuy em ít đến lớp nhưng có bài khó hiểu em email hỏi thầy , thầy giải đáp rất tận tình , còn có demo nữa .",lecturer,2,Positive,0,Negative,Positive -> Negative,106,27,False,True,False
+2546,bài thực hành nên mang tính chất bắt buộc hoặc khuyến khích sinh viên làm để lấy điểm cộng để tạo động lực cũng như hứng thú với bài thực hành hơn .,bài thực hành nên mang tính chất bắt buộc hoặc khuyến khích sinh viên làm để lấy điểm cộng để tạo động lực cũng như hứng thú với bài thực hành hơn .,others,2,Positive,0,Negative,Positive -> Negative,148,33,False,False,False
+2557,hỏi thầy những kiến thức bên ngoài có liên quan tới môn học nhiều khi thầy không trả lời .,hỏi thầy những kiến thức bên ngoài có liên quan tới môn học nhiều khi thầy không trả lời .,lecturer,0,Negative,2,Positive,Negative -> Positive,90,20,True,False,False
+2560,nội dung .,nội dung .,training_program,1,Neutral,0,Negative,Neutral -> Negative,10,3,False,False,True
+2572,cơ sở vật chất .,cơ sở vật chất .,facility,1,Neutral,0,Negative,Neutral -> Negative,16,5,False,False,True
+2579,tôi hài lòng .,tôi hài lòng .,others,2,Positive,1,Neutral,Positive -> Neutral,14,4,False,False,True
+2599,không hài lòng tất cả .,không hài lòng tất cả .,others,0,Negative,1,Neutral,Negative -> Neutral,23,6,True,False,True
+2602,chuẩn bị nội dung thực hành chu đáo .,chuẩn bị nội dung thực hành chu đáo .,lecturer,2,Positive,0,Negative,Positive -> Negative,37,9,False,False,False
+2603,nhiều ví dụ .,nhiều ví dụ .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,13,4,False,False,True
+2606,"thầy giảng nhiệt tình , sát trọng tâm , dễ hiểu , mong thầy kỳ sau sẽ dạy môn xác xuất thống kê .","thầy giảng nhiệt tình , sát trọng tâm , dễ hiểu , mong thầy kỳ sau sẽ dạy môn xác xuất thống kê .",lecturer,1,Neutral,2,Positive,Neutral -> Positive,97,24,False,False,True
+2621,đi sâu vào vấn đề khó hơn .,đi sâu vào vấn đề khó hơn .,others,2,Positive,0,Negative,Positive -> Negative,27,8,False,False,False
+2628,"phòng thực hành nóng , khó chịu , hệ thống máy lạnh hay gặp sự cố , cửa phòng cũng hay có vấn đề .","phòng thực hành nóng , khó chịu , hệ thống máy lạnh hay gặp sự cố , cửa phòng cũng hay có vấn đề .",facility,0,Negative,2,Positive,Negative -> Positive,98,25,False,False,False
+2629,chi tiết .,chi tiết .,training_program,1,Neutral,2,Positive,Neutral -> Positive,10,3,False,False,True
+2630,đồng nhất một giáo trình giảng dạy .,đồng nhất một giáo trình giảng dạy .,training_program,0,Negative,2,Positive,Negative -> Positive,36,8,False,False,False
+2635,phần ý kiến của em trong phần khảo sát thầy wzjwz7 em nói có liên quan đến thầy luôn .,phần ý kiến của em trong phần khảo sát thầy wzjwz7 em nói có liên quan đến thầy luôn .,others,1,Neutral,2,Positive,Neutral -> Positive,86,20,False,False,True
+2646,mỗi dạng bài thì thầy ghi ra 3 câu bài tập là ổn rồi .,mỗi dạng bài thì thầy ghi ra 3 câu bài tập là ổn rồi .,training_program,1,Neutral,0,Negative,Neutral -> Negative,54,15,False,False,True
+2677,"một số chỗ khó hiểu , nhưng nếu chăm chỉ tự học thì sẽ khắc phục được .","một số chỗ khó hiểu , nhưng nếu chăm chỉ tự học thì sẽ khắc phục được .",training_program,1,Neutral,0,Negative,Neutral -> Negative,71,18,False,False,True
+2719,sinh viên học xong có thể làm bài kiểm tra tốt nhưng đa số không thể giao tiếp cơ bản bằng tiếng anh .,sinh viên học xong có thể làm bài kiểm tra tốt nhưng đa số không thể giao tiếp cơ bản bằng tiếng anh .,training_program,0,Negative,1,Neutral,Negative -> Neutral,102,24,True,False,True
+2725,chăm chú bài tập .,chăm chú bài tập .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,18,5,False,False,True
+2726,cô sẵn sàng giảng lại bài cho cả lớp khi có phần khó hiểu .,cô sẵn sàng giảng lại bài cho cả lớp khi có phần khó hiểu .,lecturer,2,Positive,0,Negative,Positive -> Negative,59,15,False,False,False
+2735,"chia sẻ các kỹ năng khi làm việc , chia sẻ kinh nghiệm trong ngành , thậm chí chỉ cách mua linh kiện mà không bị chặt chém giá cả .","chia sẻ các kỹ năng khi làm việc , chia sẻ kinh nghiệm trong ngành , thậm chí chỉ cách mua linh kiện mà không bị chặt chém giá cả .",lecturer,2,Positive,0,Negative,Positive -> Negative,131,31,True,False,False
+2738,giảng viên không có cách giải quyết gì mà vẫn cho làm bài tập nộp tại chỗ như bình thường .,giảng viên không có cách giải quyết gì mà vẫn cho làm bài tập nộp tại chỗ như bình thường .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,91,21,True,False,True
+2744,giảng dạy thực tế .,giảng dạy thực tế .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,19,5,False,False,True
+2748,cần có giáo trình chi tiết về môn học cho sinh viên dễ nắm bắt .,cần có giáo trình chi tiết về môn học cho sinh viên dễ nắm bắt .,training_program,2,Positive,0,Negative,Positive -> Negative,64,16,False,False,False
+2752,lớp của em do đa số các bạn trầm tính nên đối với bọn em cô là một người rất giỏi và giải đáp đầy đủ cho bọn em .,lớp của em do đa số các bạn trầm tính nên đối với bọn em cô là một người rất giỏi và giải đáp đầy đủ cho bọn em .,lecturer,2,Positive,0,Negative,Positive -> Negative,113,30,False,True,False
+2770,"dạy dễ hiểu , không bị rối .","dạy dễ hiểu , không bị rối .",lecturer,0,Negative,2,Positive,Negative -> Positive,28,8,True,False,False
+2773,giảng viên chia thành nhiều nhóm để sinh viên thảo luận có hiệu quả .,giảng viên chia thành nhiều nhóm để sinh viên thảo luận có hiệu quả .,lecturer,0,Negative,2,Positive,Negative -> Positive,69,15,False,False,False
+2782,thay vì đưa bài ra rồi bảo các bạn nộp kết quả .,thay vì đưa bài ra rồi bảo các bạn nộp kết quả .,training_program,1,Neutral,0,Negative,Neutral -> Negative,48,13,False,False,True
+2796,nghỉ sinh em bé vui vẻ nha cô .,nghỉ sinh em bé vui vẻ nha cô .,lecturer,1,Neutral,2,Positive,Neutral -> Positive,31,9,False,False,True
+2803,"thầy tích cực lên lớp , không nghỉ buổi nào .","thầy tích cực lên lớp , không nghỉ buổi nào .",lecturer,2,Positive,0,Negative,Positive -> Negative,45,11,True,True,False
+2811,chắc kiến thức cho sinh viên nếu mất nền tảng .,chắc kiến thức cho sinh viên nếu mất nền tảng .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,47,11,False,False,True
+2817,cứ theo tiến độ của chương trình môn học .,cứ theo tiến độ của chương trình môn học .,training_program,1,Neutral,0,Negative,Neutral -> Negative,42,10,False,False,True
+2856,cập nhật cái mới cho sinh viên .,cập nhật cái mới cho sinh viên .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,32,8,False,False,True
+2859,còn điều không thích nhất vẫn giống cái kia thôi .,còn điều không thích nhất vẫn giống cái kia thôi .,training_program,0,Negative,1,Neutral,Negative -> Neutral,50,11,True,False,True
+2875,dạy kỹ các phần quan trọng .,dạy kỹ các phần quan trọng .,training_program,1,Neutral,2,Positive,Neutral -> Positive,28,7,False,False,True
+2885,các thành viên khác chịu thua .,các thành viên khác chịu thua .,lecturer,0,Negative,2,Positive,Negative -> Positive,31,7,False,False,False
+2889,"nhìn chung em hài lòng về môn học này , nên em không có ý kiến khác .","nhìn chung em hài lòng về môn học này , nên em không có ý kiến khác .",training_program,2,Positive,1,Neutral,Positive -> Neutral,69,18,True,False,True
+2899,có lúc em còn cảm thấy có lỗi vì công sức của cô trên lớp như vậy mà mình lại làm biếng học bài .,có lúc em còn cảm thấy có lỗi vì công sức của cô trên lớp như vậy mà mình lại làm biếng học bài .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,97,25,False,False,True
+2904,đáng để học tập .,đáng để học tập .,others,2,Positive,0,Negative,Positive -> Negative,17,5,False,False,False
+2921,"cho làm các bài kiểm tra cuối giờ , giúp chúng em phải tập trung nghe bài .","cho làm các bài kiểm tra cuối giờ , giúp chúng em phải tập trung nghe bài .",training_program,2,Positive,0,Negative,Positive -> Negative,75,18,False,False,False
+2923,ít bài tập để rèn luyện kỹ năng .,ít bài tập để rèn luyện kỹ năng .,training_program,0,Negative,2,Positive,Negative -> Positive,33,9,False,False,False
+2948,"có tương tác với sinh viên , thường xuyên cho lên bảng làm bài .","có tương tác với sinh viên , thường xuyên cho lên bảng làm bài .",lecturer,2,Positive,1,Neutral,Positive -> Neutral,64,15,False,False,True
+2979,dẫn đến việc tiếp thu kiến thức và làm bài tập rất khó .,dẫn đến việc tiếp thu kiến thức và làm bài tập rất khó .,training_program,0,Negative,2,Positive,Negative -> Positive,56,14,False,True,False
+2981,em chưa nhớ thầy là ai nữa .,em chưa nhớ thầy là ai nữa .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,28,8,True,False,True
+2984,hoạt động nhóm .,hoạt động nhóm .,others,1,Neutral,2,Positive,Neutral -> Positive,16,4,False,False,True
+2988,cô hãy tự chấm bài thi .,cô hãy tự chấm bài thi .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,24,7,False,False,True
+2993,cách mà thầy giảng bài khiến cho sinh viên không thấy chán trong giờ học !,cách mà thầy giảng bài khiến cho sinh viên không thấy chán trong giờ học !,lecturer,2,Positive,0,Negative,Positive -> Negative,74,16,True,False,False
+2997,đáng để học hỏi !,đáng để học hỏi !,others,2,Positive,0,Negative,Positive -> Negative,17,5,False,False,False
+2999,dựa vào một game cơ bản để sinh viên hiểu rõ hơn .,dựa vào một game cơ bản để sinh viên hiểu rõ hơn .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,50,13,False,False,True
+3021,đó là một động lực rất lớn để tụi em hoàn thành hết tất cả bài tập của thầy .,đó là một động lực rất lớn để tụi em hoàn thành hết tất cả bài tập của thầy .,others,1,Neutral,2,Positive,Neutral -> Positive,77,20,False,True,True
+3026,không dặn dò các học sinh thi các phần nào .,không dặn dò các học sinh thi các phần nào .,lecturer,0,Negative,1,Neutral,Negative -> Neutral,44,11,True,False,True
+3056,"dạ , cho em hỏi là trường mình là tạo sao không dùng ngôn ngữ c thay cho assembly .","dạ , cho em hỏi là trường mình là tạo sao không dùng ngôn ngữ c thay cho assembly .",training_program,1,Neutral,0,Negative,Neutral -> Negative,83,20,True,False,True
+3066,"có thể không chữa cũng được , ai thắc mắc sẽ hỏi riêng .","có thể không chữa cũng được , ai thắc mắc sẽ hỏi riêng .",lecturer,0,Negative,1,Neutral,Negative -> Neutral,56,14,True,False,True
+3078,môn học này chất lượng bình thường .,môn học này chất lượng bình thường .,training_program,1,Neutral,0,Negative,Neutral -> Negative,36,8,False,False,True
+3080,nhờ thầy wzjwz267 dạy thế nhiều sinh viên tiến bộ hơn .,nhờ thầy wzjwz267 dạy thế nhiều sinh viên tiến bộ hơn .,lecturer,2,Positive,0,Negative,Positive -> Negative,55,12,False,False,False
+3084,"tâm lý giảng dạy rất nặng nề , áp lực .","tâm lý giảng dạy rất nặng nề , áp lực .",lecturer,0,Negative,2,Positive,Negative -> Positive,39,11,False,True,False
+3087,cô giải thích chi tiết các phần khó hiểu .,cô giải thích chi tiết các phần khó hiểu .,lecturer,2,Positive,0,Negative,Positive -> Negative,42,10,False,False,False
+3089,giảng viên làm mẫu một số bài thực hành cho sinh viên .,giảng viên làm mẫu một số bài thực hành cho sinh viên .,lecturer,2,Positive,0,Negative,Positive -> Negative,55,13,False,False,False
+3090,giảng viên thân thiệt .,giảng viên thân thiệt .,lecturer,2,Positive,1,Neutral,Positive -> Neutral,23,5,False,False,True
+3091,nên khuyến khích kỹ năng nghe nói .,nên khuyến khích kỹ năng nghe nói .,training_program,0,Negative,2,Positive,Negative -> Positive,35,8,False,False,False
+3095,"ngoài thời gian cố định như trong thời khóa biểu của nhà trường , em đều cố gắng sắp xếp đi đủ .","ngoài thời gian cố định như trong thời khóa biểu của nhà trường , em đều cố gắng sắp xếp đi đủ .",others,1,Neutral,2,Positive,Neutral -> Positive,96,23,False,False,True
+3105,đi học rất ít nên rất mất công người đi dậy .,đi học rất ít nên rất mất công người đi dậy .,training_program,1,Neutral,0,Negative,Neutral -> Negative,45,12,False,True,True
+3130,giảng kỹ lý thuyết trước khi cho sinh viên bắt đầu thực hành .,giảng kỹ lý thuyết trước khi cho sinh viên bắt đầu thực hành .,lecturer,2,Positive,0,Negative,Positive -> Negative,62,14,False,False,False
+3141,quá nghiêm khắc tạo áp lực .,quá nghiêm khắc tạo áp lực .,lecturer,0,Negative,2,Positive,Negative -> Positive,28,7,False,True,False
+3150,có một ít áp lực .,có một ít áp lực .,lecturer,1,Neutral,0,Negative,Neutral -> Negative,18,6,False,False,True
+3151,phân bố thời gian khoảng 3 tiết .,phân bố thời gian khoảng 3 tiết .,training_program,1,Neutral,0,Negative,Neutral -> Negative,33,8,False,False,True
+3164,em tiếp thu chậm .,em tiếp thu chậm .,lecturer,0,Negative,2,Positive,Negative -> Positive,18,5,False,False,False
+3165,"em có học ở một trung tâm tiếng anh ở ngoài trường , thời lượng hợp lý , không nhiều không ít khoảng 2 - 3 tiết một buổi !","em có học ở một trung tâm tiếng anh ở ngoài trường , thời lượng hợp lý , không nhiều không ít khoảng 2 - 3 tiết một buổi !",training_program,1,Neutral,0,Negative,Neutral -> Negative,122,30,True,False,True

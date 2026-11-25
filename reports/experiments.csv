@@ -1,0 +1,16 @@
+run_id,experiment_id,model,feature_type,best_params,cv_macro_f1,val_macro_f1,val_neutral_f1,train_seconds,vocab_size,status
+run_20261125_091726,E01,Naive Bayes,word_ngram_1_1,"{""alpha"": 0.1}",0.628806,0.626109,0.125,2.4111,1495.0,completed
+run_20261125_091726,E01,Logistic Regression,word_ngram_1_1,"{""C"": 10.0, ""class_weight"": ""balanced""}",0.721915,0.718785,0.359184,2.7451,1495.0,completed
+run_20261125_091726,E01,Linear SVM,word_ngram_1_1,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.741478,0.76239,0.441989,2.07,1495.0,completed
+run_20261125_091726,E02,Naive Bayes,word_ngram_1_2,"{""alpha"": 0.1}",0.682986,0.689445,0.269663,1.6277,13308.0,completed
+run_20261125_091726,E02,Logistic Regression,word_ngram_1_2,"{""C"": 10.0, ""class_weight"": ""balanced""}",0.735993,0.763202,0.447205,6.7302,13308.0,completed
+run_20261125_091726,E02,Linear SVM,word_ngram_1_2,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.742015,0.775003,0.461538,4.5568,13308.0,completed
+run_20261125_091726,E03,all,word_segmentation_disabled,"{""word_segmentation"": false}",,,,0.0,,skipped
+run_20261125_091726,E04,Linear SVM,char_ngram_3_5,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.749842,0.777285,0.481203,23.6152,42697.0,completed
+run_20261125_091726,E05,Logistic Regression,word_ngram_1_2_cw_none,"{""C"": 10.0, ""class_weight"": null}",0.72558,0.743891,0.380952,3.6024,13308.0,completed
+run_20261125_091726,E05,Logistic Regression,word_ngram_1_2_cw_balanced,"{""C"": 10.0, ""class_weight"": ""balanced""}",0.735993,0.763202,0.447205,3.7397,13308.0,completed
+run_20261125_091726,E05,Linear SVM,word_ngram_1_2_cw_none,"{""C"": 10.0, ""class_weight"": null}",0.727414,0.736932,0.369748,2.3243,13308.0,completed
+run_20261125_091726,E05,Linear SVM,word_ngram_1_2_cw_balanced,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.742015,0.775003,0.461538,2.4803,13308.0,completed
+run_20261125_094442,E02,Naive Bayes,word_ngram_1_2,"{""alpha"": 0.1}",0.680531,0.695623,0.288889,3.1707,13309.0,completed
+run_20261125_094442,E02,Logistic Regression,word_ngram_1_2,"{""C"": 10.0, ""class_weight"": ""balanced""}",0.735717,0.763586,0.447205,6.6557,13309.0,completed
+run_20261125_094442,E02,Linear SVM,word_ngram_1_2,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.741259,0.775013,0.461538,4.5522,13309.0,completed

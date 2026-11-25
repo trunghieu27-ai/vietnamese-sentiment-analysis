@@ -1,0 +1,395 @@
+"""Final evaluation, latency benchmarking, and error analysis on locked models."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from pathlib import Path
+import re
+import time
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_fscore_support,
+)
+
+from src.data_loader import load_config, load_uit_vsfc
+from src.preprocessing import (
+    INTENSIFIER_WORDS,
+    LABELS,
+    NEGATION_WORDS,
+    TOPIC_LABELS,
+    preprocess_texts,
+)
+from src.visualization import generate_evaluation_figures
+
+logger = logging.getLogger(__name__)
+
+METRICS_COLUMNS: list[str] = [
+    "model_key",
+    "model_name",
+    "is_winner",
+    "val_macro_f1",
+    "val_neutral_f1",
+    "test_accuracy",
+    "test_macro_f1",
+    "test_neutral_precision",
+    "test_neutral_recall",
+    "test_neutral_f1",
+    "test_negative_f1",
+    "test_positive_f1",
+    "latency_median_ms_per_sample",
+    "latency_p95_ms_per_sample",
+]
+
+
+def compute_metrics(y_true, y_pred) -> dict:
+    """Compute Macro-F1, Accuracy, per-class P/R/F1, and raw/normalized confusion matrices."""
+    labels = [0, 1, 2]
+    y_true_arr = np.asarray(y_true, dtype=int)
+    y_pred_arr = np.asarray(y_pred, dtype=int)
+
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y_true_arr,
+        y_pred_arr,
+        labels=labels,
+        average=None,
+        zero_division=0,
+    )
+    macro_f1 = float(
+        f1_score(y_true_arr, y_pred_arr, labels=labels, average="macro", zero_division=0)
+    )
+    accuracy = float(accuracy_score(y_true_arr, y_pred_arr))
+
+    cm_raw = confusion_matrix(y_true_arr, y_pred_arr, labels=labels)
+    row_sums = cm_raw.sum(axis=1, keepdims=True)
+    cm_norm = np.divide(
+        cm_raw.astype(float),
+        row_sums,
+        out=np.zeros_like(cm_raw, dtype=float),
+        where=row_sums > 0,
+    )
+
+    return {
+        "macro_f1": macro_f1,
+        "accuracy": accuracy,
+        "negative_precision": float(precision[0]),
+        "negative_recall": float(recall[0]),
+        "negative_f1": float(f1[0]),
+        "neutral_precision": float(precision[1]),
+        "neutral_recall": float(recall[1]),
+        "neutral_f1": float(f1[1]),
+        "positive_precision": float(precision[2]),
+        "positive_recall": float(recall[2]),
+        "positive_f1": float(f1[2]),
+        "confusion_matrix": cm_raw.tolist(),
+        "confusion_matrix_normalized": cm_norm.tolist(),
+    }
+
+
+def measure_latency(
+    pipeline,
+    texts: list[str],
+    warmup: int = 1,
+    repeats: int = 5,
+) -> dict:
+    """Benchmark CPU inference latency over ``texts`` with warmup and repeated runs."""
+    num_samples = len(texts)
+    if num_samples == 0:
+        return {
+            "median_total_ms": 0.0,
+            "p95_total_ms": 0.0,
+            "median_ms_per_sample": 0.0,
+            "p95_ms_per_sample": 0.0,
+            "num_samples": 0,
+        }
+
+    for _ in range(max(0, warmup)):
+        _ = pipeline.predict(texts)
+
+    total_times_ms: list[float] = []
+    for _ in range(max(1, repeats)):
+        start = time.perf_counter()
+        _ = pipeline.predict(texts)
+        total_times_ms.append((time.perf_counter() - start) * 1000.0)
+
+    arr = np.asarray(total_times_ms, dtype=float)
+    median_total = float(np.median(arr))
+    p95_total = float(np.percentile(arr, 95))
+
+    return {
+        "median_total_ms": median_total,
+        "p95_total_ms": p95_total,
+        "median_ms_per_sample": median_total / num_samples,
+        "p95_ms_per_sample": p95_total / num_samples,
+        "num_samples": num_samples,
+    }
+
+
+def _contains_lexicon_term(text: str, lexicon: set[str] | list[str] | tuple[str, ...]) -> bool:
+    """Check whether any single- or multi-word lexicon entry appears in ``text``."""
+    lowered = text.lower()
+    tokens = set(lowered.split())
+    for term in lexicon:
+        term_norm = str(term).lower().strip()
+        if not term_norm:
+            continue
+        if " " in term_norm:
+            if re.search(rf"(?<!\w){re.escape(term_norm)}(?!\w)", lowered):
+                return True
+        elif term_norm in tokens:
+            return True
+    return False
+
+
+def generate_error_analysis(
+    df_test: pd.DataFrame,
+    cleaned_texts: list[str],
+    y_true,
+    y_pred,
+) -> pd.DataFrame:
+    """Build a detailed DataFrame of misclassified samples for qualitative error analysis."""
+    columns = [
+        "sample_index",
+        "sentence",
+        "cleaned_sentence",
+        "topic",
+        "true_id",
+        "true_label",
+        "pred_id",
+        "pred_label",
+        "error_type",
+        "char_length",
+        "word_count",
+        "has_negation",
+        "has_intensifier",
+        "includes_neutral",
+    ]
+    y_true_arr = np.asarray(y_true, dtype=int)
+    y_pred_arr = np.asarray(y_pred, dtype=int)
+    raw_sentences = df_test["sentence"].astype(str).tolist()
+    topics = (
+        df_test["topic"].tolist()
+        if "topic" in df_test.columns
+        else [None] * len(raw_sentences)
+    )
+    indices = df_test.index.tolist()
+
+    rows: list[dict] = []
+    for pos, (t_id, p_id) in enumerate(zip(y_true_arr, y_pred_arr)):
+        if t_id == p_id:
+            continue
+        raw_sent = raw_sentences[pos]
+        clean_sent = cleaned_texts[pos]
+        true_lbl = LABELS.get(int(t_id), str(t_id))
+        pred_lbl = LABELS.get(int(p_id), str(p_id))
+        topic_val = topics[pos]
+        if topic_val is not None and not pd.isna(topic_val):
+            try:
+                topic_display = TOPIC_LABELS.get(int(topic_val), str(topic_val))
+            except (TypeError, ValueError):
+                topic_display = str(topic_val)
+        else:
+            topic_display = "unknown"
+
+        rows.append(
+            {
+                "sample_index": indices[pos],
+                "sentence": raw_sent,
+                "cleaned_sentence": clean_sent,
+                "topic": topic_display,
+                "true_id": int(t_id),
+                "true_label": true_lbl,
+                "pred_id": int(p_id),
+                "pred_label": pred_lbl,
+                "error_type": f"{true_lbl} -> {pred_lbl}",
+                "char_length": len(raw_sent),
+                "word_count": len(clean_sent.split()),
+                "has_negation": _contains_lexicon_term(clean_sent, NEGATION_WORDS),
+                "has_intensifier": _contains_lexicon_term(clean_sent, INTENSIFIER_WORDS),
+                "includes_neutral": bool(int(t_id) == 1 or int(p_id) == 1),
+            }
+        )
+
+    return pd.DataFrame(rows, columns=columns)
+
+
+def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
+    """Evaluate all locked candidate models once on the held-out test split."""
+    config = load_config(config_path)
+    output_cfg = dict(config.get("output", {}))
+    models_dir = Path(output_cfg.get("models_dir", "models"))
+    reports_dir = Path(output_cfg.get("reports_dir", "reports"))
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir = reports_dir / "figures"
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    metadata_path = models_dir / "metadata.json"
+    winner_path = models_dir / "sentiment_pipeline.joblib"
+    if not metadata_path.exists():
+        raise FileNotFoundError(f"Model metadata not found at {metadata_path}. Run src.train first.")
+    if not winner_path.exists():
+        raise FileNotFoundError(f"Winning pipeline not found at {winner_path}. Run src.train first.")
+
+    with metadata_path.open("r", encoding="utf-8") as f:
+        metadata = json.load(f)
+
+    preproc_cfg = metadata.get("preprocessing_config", config.get("preprocessing", {}))
+    winner_key = metadata.get("model_key", "svm")
+    locked_candidates = metadata.get("locked_candidates", {})
+
+    splits = load_uit_vsfc(config_path=config_path, config=config)
+    df_val = splits["validation"]
+    df_test = splits["test"]
+
+    X_val = preprocess_texts(df_val["sentence"].tolist(), preproc_cfg)
+    y_val = df_val["sentiment"].astype(int).to_numpy()
+    X_test = preprocess_texts(df_test["sentence"].tolist(), preproc_cfg)
+    y_test = df_test["sentiment"].astype(int).to_numpy()
+
+    model_order = [("nb", "Naive Bayes"), ("lr", "Logistic Regression"), ("svm", "Linear SVM")]
+    metrics_rows: list[dict] = []
+    confusion_matrices: dict[str, dict] = {}
+    detailed_models: dict[str, dict] = {}
+
+    winner_test_pred = None
+
+    for model_key, default_name in model_order:
+        cand_meta = locked_candidates.get(model_key, {})
+        cand_path = Path(cand_meta.get("pipeline_path", models_dir / "candidates" / f"{model_key}_pipeline.joblib"))
+        if not cand_path.exists():
+            if model_key == winner_key:
+                cand_path = winner_path
+            else:
+                logger.warning("Candidate pipeline for %s not found at %s; skipping.", model_key, cand_path)
+                continue
+
+        pipeline = joblib.load(cand_path)
+        val_pred = pipeline.predict(X_val)
+        val_metrics = compute_metrics(y_val, val_pred)
+
+        test_pred = pipeline.predict(X_test)
+        test_metrics = compute_metrics(y_test, test_pred)
+        latency = measure_latency(pipeline, X_test, warmup=1, repeats=5)
+
+        is_winner = model_key == winner_key
+        if is_winner:
+            winner_test_pred = test_pred
+
+        model_name = cand_meta.get("model_name", default_name)
+        row = {
+            "model_key": model_key,
+            "model_name": model_name,
+            "is_winner": is_winner,
+            "val_macro_f1": round(val_metrics["macro_f1"], 6),
+            "val_neutral_f1": round(val_metrics["neutral_f1"], 6),
+            "test_accuracy": round(test_metrics["accuracy"], 6),
+            "test_macro_f1": round(test_metrics["macro_f1"], 6),
+            "test_neutral_precision": round(test_metrics["neutral_precision"], 6),
+            "test_neutral_recall": round(test_metrics["neutral_recall"], 6),
+            "test_neutral_f1": round(test_metrics["neutral_f1"], 6),
+            "test_negative_f1": round(test_metrics["negative_f1"], 6),
+            "test_positive_f1": round(test_metrics["positive_f1"], 6),
+            "latency_median_ms_per_sample": round(latency["median_ms_per_sample"], 6),
+            "latency_p95_ms_per_sample": round(latency["p95_ms_per_sample"], 6),
+        }
+        metrics_rows.append(row)
+
+        cm_entry = {
+            "model_key": model_key,
+            "model_name": model_name,
+            "is_winner": is_winner,
+            "raw": test_metrics["confusion_matrix"],
+            "normalized": test_metrics["confusion_matrix_normalized"],
+        }
+        confusion_matrices[model_key] = cm_entry
+        detailed_models[model_key] = {
+            "model_name": model_name,
+            "is_winner": is_winner,
+            "validation": val_metrics,
+            "test": test_metrics,
+            "latency": latency,
+        }
+
+    # Ensure error analysis uses the saved winning pipeline if not already evaluated in loop.
+    if winner_test_pred is None:
+        winner_pipeline = joblib.load(winner_path)
+        winner_test_pred = winner_pipeline.predict(X_test)
+        winner_test_metrics = compute_metrics(y_test, winner_test_pred)
+        confusion_matrices["winner"] = {
+            "model_key": winner_key,
+            "model_name": metadata.get("model_name", winner_key),
+            "is_winner": True,
+            "raw": winner_test_metrics["confusion_matrix"],
+            "normalized": winner_test_metrics["confusion_matrix_normalized"],
+        }
+
+    metrics_df = pd.DataFrame(metrics_rows, columns=METRICS_COLUMNS)
+    metrics_csv_path = reports_dir / "metrics.csv"
+    metrics_df.to_csv(metrics_csv_path, index=False, encoding="utf-8")
+
+    error_df = generate_error_analysis(df_test, X_test, y_test, winner_test_pred)
+    error_csv_path = reports_dir / "error_analysis.csv"
+    error_df.to_csv(error_csv_path, index=False, encoding="utf-8")
+
+    eval_summary = {
+        "run_id": metadata.get("run_id"),
+        "winner_key": winner_key,
+        "winner_model_name": metadata.get("model_name"),
+        "num_validation_samples": int(len(df_val)),
+        "num_test_samples": int(len(df_test)),
+        "num_test_errors": int(len(error_df)),
+        "models": detailed_models,
+        "confusion_matrices": confusion_matrices,
+    }
+    eval_summary_path = reports_dir / "evaluation_summary.json"
+    with eval_summary_path.open("w", encoding="utf-8") as f:
+        json.dump(eval_summary, f, indent=2, ensure_ascii=False)
+
+    figure_paths = generate_evaluation_figures(
+        metrics_df=metrics_df,
+        confusion_matrices=confusion_matrices,
+        output_dir=figures_dir,
+    )
+
+    return {
+        "metrics_csv": str(metrics_csv_path),
+        "evaluation_summary_json": str(eval_summary_path),
+        "error_analysis_csv": str(error_csv_path),
+        "figures": figure_paths,
+        "metrics": metrics_rows,
+    }
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Evaluate locked Vietnamese sentiment models on the test set."
+    )
+    parser.add_argument(
+        "--config",
+        default="configs/config.yaml",
+        help="Path to configuration YAML file.",
+    )
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    args = _parse_args()
+    result = run_evaluation(config_path=args.config)
+    print(f"Evaluation complete. Metrics saved to {result['metrics_csv']}.")
+    for row in result["metrics"]:
+        star = " [WINNER]" if row["is_winner"] else ""
+        print(
+            f"  - {row['model_name']}{star}: "
+            f"val_macro_f1={row['val_macro_f1']:.4f}, "
+            f"test_acc={row['test_accuracy']:.4f}, "
+            f"test_macro_f1={row['test_macro_f1']:.4f}, "
+            f"test_neutral_f1={row['test_neutral_f1']:.4f}"
+        )
