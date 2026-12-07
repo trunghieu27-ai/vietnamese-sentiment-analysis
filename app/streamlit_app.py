@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import importlib
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -79,6 +80,10 @@ LINEAR_SVC_SCORE_NOTE = (
     "LinearSVC trả về Decision Score (khoảng cách đại số tới siêu phẳng phân lớp), "
     "KHÔNG phải xác suất (%)."
 )
+
+PHOBERT_PROB_NOTE = "Xác suất đã hiệu chỉnh nhiệt độ (temperature scaling) trên tập validation."
+PHOBERT_DIR_PARTS: tuple[str, str] = ("models", "phobert")
+TFIDF_CONTRIB_COLUMNS: list[str] = ["term", "tfidf_weight", "class_coef", "contribution"]
 
 VIETSENSE_LOGO_SVG = """
 <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -161,6 +166,48 @@ def load_candidate_models(
             errors[key] = str(exc)
 
     return loaded, errors
+
+
+def load_phobert_model(
+    base_dir: str | Path | None = None,
+) -> tuple[object | None, dict[str, Any] | None, str | None]:
+    """Load the PhoBERT artifact directory without raising; warms up the word segmenter."""
+    model_dir = resolve_project_root(base_dir).joinpath(*PHOBERT_DIR_PARTS)
+    if not (model_dir / "metadata.json").is_file():
+        return None, None, f"Chưa có mô hình PhoBERT tại: {model_dir}"
+    if importlib.util.find_spec("torch") is None:
+        return None, None, "Chưa cài PyTorch/transformers (xem requirements-dl.txt)."
+    try:
+        pipeline, metadata = load_model_artifacts(model_path=model_dir)
+        # Initialise VnCoreNLP now so a missing Java/model surfaces here, not mid-prediction.
+        pipeline.predict(["kiểm tra"])
+        return pipeline, metadata, None
+    except Exception as exc:  # noqa: BLE001 - optional model must never break the demo
+        return None, None, str(exc)
+
+
+def choose_default_model_key(
+    svm_meta: dict[str, Any] | None,
+    phobert_meta: dict[str, Any] | None,
+) -> str:
+    """Default to the model with the higher validation Macro-F1 (never chosen on test)."""
+    if phobert_meta is None:
+        return "svm"
+    if svm_meta is None:
+        return "phobert"
+    ph = float((phobert_meta.get("validation_metrics") or {}).get("val_macro_f1", 0.0))
+    ml = float((svm_meta.get("validation_metrics") or {}).get("val_macro_f1", 0.0))
+    return "phobert" if ph > ml else "svm"
+
+
+def _get_phobert_mtime() -> float:
+    meta_file = PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json")
+    return meta_file.stat().st_mtime if meta_file.is_file() else 0.0
+
+
+@st.cache_resource(show_spinner="Đang nạp mô hình PhoBERT...")
+def get_cached_phobert_model(mtime: float = 0.0) -> tuple[object | None, dict[str, Any] | None, str | None]:
+    return load_phobert_model()
 
 
 def _get_artifact_mtime() -> float:
@@ -304,13 +351,21 @@ def run_live_prediction(
 ) -> dict[str, Any]:
     """Run live comment prediction with local TF-IDF attribution and safe score formatting."""
     result = predict_comment(text=text, pipeline=pipeline, metadata=metadata)
-    result["contributions"] = explain_local_tfidf_contributions(
-        pipeline=pipeline,
-        cleaned_text=result["cleaned_text"],
-        pred_id=int(result["label_id"]),
-        top_n=top_n_terms,
-    )
-    result["score_display"] = format_score_display(result)
+    explainable = hasattr(pipeline, "named_steps")
+    if explainable:
+        result["contributions"] = explain_local_tfidf_contributions(
+            pipeline=pipeline,
+            cleaned_text=result["cleaned_text"],
+            pred_id=int(result["label_id"]),
+            top_n=top_n_terms,
+        )
+    else:
+        result["contributions"] = pd.DataFrame(columns=TFIDF_CONTRIB_COLUMNS)
+    result["explainable"] = explainable
+    score_display = format_score_display(result)
+    if not explainable and score_display["is_probability"]:
+        score_display["warning"] = PHOBERT_PROB_NOTE
+    result["score_display"] = score_display
     return result
 
 
@@ -794,6 +849,15 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
                 "Không tìm thấy cụm từ nào khớp từ điển TF-IDF trong câu này.</div>"
             )
 
+        if result.get("explainable", True):
+            contrib_section = (
+                '<div style="border-top:1px solid #E2E8F0;margin-top:16px;padding-top:14px;">'
+                '<div class="vs-section-label" style="margin-bottom:4px;">Từ / cụm từ ảnh hưởng mạnh nhất trong câu</div>'
+                f"{chips_block}</div>"
+            )
+        else:
+            contrib_section = ""
+
         st.markdown(
             f"""
             <div class="vs-card">
@@ -802,10 +866,7 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
                 <span style="font-family:'Fira Code',monospace;font-size:11px;color:#64748B;border:1px solid #E2E8F0;padding:2px 8px;border-radius:6px;">{unit_label}</span>
               </div>
               {"".join(bars_html_parts)}
-              <div style="border-top:1px solid #E2E8F0;margin-top:16px;padding-top:14px;">
-                <div class="vs-section-label" style="margin-bottom:4px;">Từ / cụm từ ảnh hưởng mạnh nhất trong câu</div>
-                {chips_block}
-              </div>
+              {contrib_section}
             </div>
             """,
             unsafe_allow_html=True,
@@ -869,9 +930,16 @@ def render_demo_page(
     winner_meta: dict[str, Any] | None,
     winner_err: str | None,
     candidates: dict[str, tuple[object, dict[str, Any]]],
+    phobert_pipeline: object | None = None,
+    phobert_meta: dict[str, Any] | None = None,
+    phobert_err: str | None = None,
 ) -> None:
     """Render the single-page VietSense AI sentiment classification demo."""
-    _render_top_header(winner_meta.get("model_name") if winner_meta else None)
+    phobert_ready = phobert_pipeline is not None and phobert_meta is not None
+    default_key = choose_default_model_key(winner_meta, phobert_meta if phobert_ready else None)
+    active_key = st.session_state.get("model_choice", default_key) if phobert_ready else "svm"
+    header_meta = phobert_meta if active_key == "phobert" else winner_meta
+    _render_top_header(header_meta.get("model_name") if header_meta else None)
 
     st.markdown(
         """
@@ -891,6 +959,26 @@ def render_demo_page(
     if winner_pipeline is None or winner_meta is None:
         render_missing_artifact_banner([winner_err or "models/sentiment_pipeline.joblib"], "VietSense AI Demo")
         return
+
+    active_pipeline, active_meta = winner_pipeline, winner_meta
+    if phobert_ready:
+        model_labels = {
+            "phobert": str(phobert_meta.get("model_name", "PhoBERT")),
+            "svm": str(winner_meta.get("model_name", "Linear SVM")),
+        }
+        options = ["phobert", "svm"]
+        choice = st.radio(
+            "Mô hình dự đoán",
+            options,
+            index=options.index(default_key),
+            key="model_choice",
+            horizontal=True,
+            format_func=lambda key: model_labels[key],
+        )
+        if choice == "phobert":
+            active_pipeline, active_meta = phobert_pipeline, phobert_meta
+    elif phobert_err and PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json").is_file():
+        st.info(f"PhoBERT chưa dùng được ({phobert_err}). Đang dùng {winner_meta.get('model_name', 'Linear SVM')}.")
 
     if "live_input_text" not in st.session_state:
         st.session_state["live_input_text"] = PRESET_COMMENTS[3][1]
@@ -955,8 +1043,8 @@ def render_demo_page(
         try:
             winner_result = run_live_prediction(
                 text=user_text,
-                pipeline=winner_pipeline,
-                metadata=winner_meta,
+                pipeline=active_pipeline,
+                metadata=active_meta,
             )
         except ValueError as exc:
             st.warning(f"Đầu vào không hợp lệ: {exc}")
@@ -969,7 +1057,7 @@ def render_demo_page(
                 _render_three_model_comparison(text=user_text, candidates=candidates)
 
     st.markdown(
-        '<div class="vs-footer">VietSense AI · Mô hình TF-IDF + Machine Learning truyền thống (UIT-VSFC)</div>',
+        '<div class="vs-footer">VietSense AI · TF-IDF + ML truyền thống &amp; PhoBERT (UIT-VSFC)</div>',
         unsafe_allow_html=True,
     )
 
@@ -987,12 +1075,16 @@ def main() -> None:
     artifact_mtime = _get_artifact_mtime()
     winner_pipeline, winner_meta, winner_err = get_cached_winner_model(artifact_mtime)
     candidates, _ = get_cached_candidate_models(artifact_mtime)
+    phobert_pipeline, phobert_meta, phobert_err = get_cached_phobert_model(_get_phobert_mtime())
 
     render_demo_page(
         winner_pipeline=winner_pipeline,
         winner_meta=winner_meta,
         winner_err=winner_err,
         candidates=candidates,
+        phobert_pipeline=phobert_pipeline,
+        phobert_meta=phobert_meta,
+        phobert_err=phobert_err,
     )
 
 

@@ -149,10 +149,19 @@ def test_explain_local_tfidf_contributions_nb_and_oov() -> None:
     assert oov_contrib.empty
 
 
+def _run_app_with_svm_selected() -> AppTest:
+    """Run the app; if a PhoBERT artifact is loadable locally, switch the model radio to SVM."""
+    at = AppTest.from_file(str(APP_PATH), default_timeout=120)
+    at.run()
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    if radios:
+        radios[0].set_value("svm").run()
+    return at
+
+
 def test_apptest_vietsense_single_page_demo_renders_cleanly() -> None:
     """Single-page VietSense AI app renders with logo, presets, prediction, and 3-model comparison."""
-    at = AppTest.from_file(str(APP_PATH), default_timeout=30)
-    at.run()
+    at = _run_app_with_svm_selected()
     assert not at.exception
     assert not at.error
 
@@ -191,3 +200,31 @@ def test_apptest_empty_input_and_clear_button() -> None:
     at.button(key="live_predict_btn").click().run()
     assert not at.exception
     assert any("Đầu vào không hợp lệ" in w.value for w in at.warning)
+
+
+def test_load_phobert_missing_returns_error(tmp_path: Path) -> None:
+    pipe, meta, err = streamlit_app.load_phobert_model(tmp_path)
+    assert pipe is None and meta is None and err
+
+
+def test_choose_default_model_key() -> None:
+    svm = {"validation_metrics": {"val_macro_f1": 0.775}}
+    assert streamlit_app.choose_default_model_key(svm, None) == "svm"
+    assert streamlit_app.choose_default_model_key(svm, {"validation_metrics": {"val_macro_f1": 0.80}}) == "phobert"
+    assert streamlit_app.choose_default_model_key(svm, {"validation_metrics": {"val_macro_f1": 0.70}}) == "svm"
+    assert streamlit_app.choose_default_model_key(None, {"validation_metrics": {"val_macro_f1": 0.70}}) == "phobert"
+
+
+def test_live_prediction_transformer_has_probabilities_no_tfidf(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    from src.dl.predictor import load_transformer_pipeline
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_transformer_artifact
+
+    pipe, meta = load_transformer_pipeline(
+        build_tiny_transformer_artifact(tmp_path), segmenter=FakeSegmenter(), device="cpu"
+    )
+    res = streamlit_app.run_live_prediction("Giảng viên dạy hay", pipe, meta)
+    assert res["score_display"]["is_probability"]
+    assert res["score_display"]["warning"] == streamlit_app.PHOBERT_PROB_NOTE
+    assert res["contributions"].empty
+    assert res["explainable"] is False
