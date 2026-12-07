@@ -14,3 +14,5 @@ run_20261125_091726,E05,Linear SVM,word_ngram_1_2_cw_balanced,"{""C"": 1.0, ""cl
 run_20261125_094442,E02,Naive Bayes,word_ngram_1_2,"{""alpha"": 0.1}",0.680531,0.695623,0.288889,3.1707,13309.0,completed
 run_20261125_094442,E02,Logistic Regression,word_ngram_1_2,"{""C"": 10.0, ""class_weight"": ""balanced""}",0.735717,0.763586,0.447205,6.6557,13309.0,completed
 run_20261125_094442,E02,Linear SVM,word_ngram_1_2,"{""C"": 1.0, ""class_weight"": ""balanced""}",0.741259,0.775013,0.461538,4.5522,13309.0,completed
+run_20261207_152220_dl,DL01,PhoBERT,phobert_wseg,"{""class_weight"": null, ""learning_rate"": 2e-05, ""train_batch_size"": 32, ""eval_batch_size"": 64, ""epochs"": 6, ""warmup_ratio"": 0.1, ""weight_decay"": 0.01, ""grad_clip"": 1.0, ""early_stopping_patience"": 2, ""fp16"": true}",,0.880656,0.711947,864.5772,64001.0,completed
+run_20261207_152220_dl,DL02,PhoBERT,phobert_wseg,"{""class_weight"": ""balanced"", ""learning_rate"": 2e-05, ""train_batch_size"": 32, ""eval_batch_size"": 64, ""epochs"": 6, ""warmup_ratio"": 0.1, ""weight_decay"": 0.01, ""grad_clip"": 1.0, ""early_stopping_patience"": 2, ""fp16"": true}",,0.87374,0.691327,765.3664,64001.0,completed

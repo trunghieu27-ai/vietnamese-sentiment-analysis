@@ -1,7 +1,8 @@
 # 01. Tổng quan và kiến trúc hệ thống
 
 > **Trạng thái:** Tài liệu thiết kế; chưa có kết quả huấn luyện.  
-> **Định hướng đã chốt:** Machine Learning truyền thống + **TF-IDF**; **không dùng Deep Learning**, BERT/PhoBERT, CNN, LSTM hoặc các mô hình neural network.
+> **Định hướng đã chốt:** Machine Learning truyền thống + **TF-IDF** là nhánh baseline; nhánh ML truyền thống không dùng Deep Learning.
+> **Cập nhật 2026-12-07:** bổ sung nhánh mở rộng **Deep Learning (fine-tune PhoBERT + tách từ VnCoreNLP)**, tùy chọn và không thay thế baseline — xem [04-deep-learning-phobert.md](04-deep-learning-phobert.md).
 
 ## 1. Mục tiêu và phạm vi
 
@@ -17,7 +18,7 @@ Xây dựng hệ thống **Vietnamese Sentiment Analysis** phân loại phản h
 - **Biểu diễn đặc trưng:** `TfidfVectorizer`, ưu tiên word unigram + bigram; thử nghiệm character n-gram nếu cần.
 - **Mô hình so sánh:** Multinomial Naive Bayes, Logistic Regression, Linear SVM.
 - **Sản phẩm:** mô hình đã lưu, báo cáo so sánh, dashboard trực quan và giao diện dự đoán bằng Streamlit.
-- **Không thuộc phạm vi:** Deep Learning; huấn luyện word embedding bằng neural network; phân tích cảm xúc theo khía cạnh; nhận diện chủ đề như một đầu ra độc lập.
+- **Không thuộc phạm vi (nhánh ML):** Deep Learning (nằm ở nhánh mở rộng, doc 04); huấn luyện word embedding bằng neural network; phân tích cảm xúc theo khía cạnh; nhận diện chủ đề như một đầu ra độc lập.
 
 ## 2. Kiến trúc và pipeline
 

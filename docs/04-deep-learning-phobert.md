@@ -1,6 +1,6 @@
 # 04. Mở rộng Deep Learning: Fine-tune PhoBERT
 
-> **Trạng thái:** Đặc tả thiết kế (2026-12-07); chưa có kết quả huấn luyện.
+> **Trạng thái:** Đã triển khai và huấn luyện (2026-12-07, run `run_20261207_152220_dl`); kết quả ở §12.
 > **Quan hệ với docs 01–03:** Đây là **hướng mở rộng** có chủ đích. Pipeline TF-IDF + NB/LR/SVM giữ nguyên làm **baseline** và vẫn chạy được trên CPU, không cần PyTorch. Ràng buộc "không dùng Deep Learning" trong 01/03 được thay bằng: *"nhánh ML truyền thống không dùng DL; nhánh DL là phần mở rộng tùy chọn, mô tả ở 04"*.
 
 ## 1. Động cơ
@@ -142,3 +142,32 @@ models/vncorenlp/             # gitignore: VnCoreNLP jar + models
 - [ ] Streamlit chọn được PhoBERT/SVM; thiếu torch hoặc artifact thì quay về SVM.
 - [ ] `pytest -q` pass cả khi có và khi không có torch.
 - [ ] README và docs 01/03 được cập nhật bằng số liệu thật từ log; không điền số giả định.
+
+## 12. Kết quả thực nghiệm (2026-12-07)
+
+Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, VnCoreNLP 1.2 (`py_vncorenlp`). Mỗi run khoảng 4–5 phút (khoảng 48 giây/epoch).
+
+**Validation, 3 seed mỗi cấu hình** (`reports/runs/run_20261207_152220_dl/dl_seeds.csv`):
+
+| Cấu hình | Val Macro-F1 (mean ± std) | Val F1 Neutral (mean ± std) | Từng seed (42 / 43 / 44) |
+|---|---:|---:|---|
+| **DL01** — CE không trọng số | **0.8807 ± 0.0034** | **0.7119 ± 0.0085** | 0.876 / 0.882 / 0.884 |
+| DL02 — CE `balanced` | 0.8737 ± 0.0037 | 0.6913 ± 0.0118 | 0.879 / 0.873 / 0.869 |
+
+→ Chọn **DL01**; artifact khoá là seed 44 (best epoch 6), temperature **T = 1.465**. Trên dữ liệu này, trọng số lớp **không** giúp lớp Neutral: DL02 kém hơn DL01 ở cả hai metric.
+
+**Test (đánh giá một lần, sau khi khoá):**
+
+| Mô hình | Test Macro-F1 | Accuracy | F1 Neg | F1 Neu | F1 Pos | Neutral P / R |
+|---|---:|---:|---:|---:|---:|---:|
+| Linear SVM (baseline) | 0.729 | 0.892 | 0.913 | 0.354 | 0.920 | 0.445 / 0.293 |
+| **PhoBERT-base-v2** | **0.844** | **0.944** | **0.959** | **0.610** | **0.962** | 0.703 / 0.539 |
+
+- Paired bootstrap (1000 lần lấy mẫu, seed 42): ΔMacro-F1 = **+0.114**, CI 95% **[0.085, 0.143]**, p < 0.001.
+- Confusion matrix PhoBERT (hàng = thật; Neg/Neu/Pos): `[[1364, 22, 23], [33, 90, 44], [39, 16, 1535]]`. Neutral vẫn là lớp khó nhất (77/167 câu Neutral bị đoán sai).
+- Latency: 1.74 ms/câu khi chạy batch trên CUDA (bao gồm tách từ VnCoreNLP), so với 0.013 ms/câu của SVM trên CPU.
+- Lỗi định tính: câu khen dạng phủ định ("trong trường thì không ai bằng thầy") bị đoán Neutral. Hướng tiếp theo nếu cần: bổ sung mẫu dạng này vào tập train, hoặc chỉnh ngưỡng riêng cho lớp Neutral (ngoài phạm vi phiên bản này).
+
+**Ghi chú kỹ thuật phát sinh khi triển khai:**
+- transformers ≥ 5 kèm gói `kernels` tải kernel GELU từ Hugging Face Hub ở mỗi lượt forward trên CUDA. Lần huấn luyện đầu tiên dừng ở epoch 3 do HTTP 429. `src/dl/__init__.py` mặc định đặt `USE_HUB_KERNELS=0`.
+- `py_vncorenlp.download_model` cần `wget` (Windows không có); README có lệnh tải thủ công. pyjnius cần `JAVA_HOME`; segmenter tự dò từ `java` trên PATH.

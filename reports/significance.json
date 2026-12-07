@@ -1,0 +1,10 @@
+{
+  "phobert_vs_svm": {
+    "metric": "test_macro_f1",
+    "delta": 0.11447266032900882,
+    "ci_low": 0.08541256489410481,
+    "ci_high": 0.14293416360877165,
+    "p_value": 0.0,
+    "n_resamples": 1000
+  }
+}

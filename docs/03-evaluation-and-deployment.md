@@ -120,7 +120,8 @@ Streamlit đọc artifacts/báo cáo đã lưu, dùng `st.cache_resource` cho mo
 
 **Checklist:**
 
-- [ ] Không dùng Deep Learning; tất cả đặc trưng đầu vào classifier là TF-IDF.
+- [ ] Nhánh ML không dùng Deep Learning; tất cả đặc trưng đầu vào classifier ML là TF-IDF.
+- [ ] Nhánh DL (PhoBERT, doc 04): chọn cấu hình trên validation, test chạy một lần; có `significance.json` so với Linear SVM; thiếu torch/Java/artifact thì app và CLI ML vẫn chạy.
 - [ ] Không có data leakage: TF-IDF fit trên train; test chỉ dùng cho đánh giá cuối.
 - [ ] Có báo cáo đầy đủ cả ba model, đặc biệt F1 Neutral.
 - [ ] Pipeline và preprocessing tương thích giữa train và inference.

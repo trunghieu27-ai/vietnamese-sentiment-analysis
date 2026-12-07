@@ -228,3 +228,24 @@ def test_live_prediction_transformer_has_probabilities_no_tfidf(tmp_path: Path) 
     assert res["score_display"]["warning"] == streamlit_app.PHOBERT_PROB_NOTE
     assert res["contributions"].empty
     assert res["explainable"] is False
+
+
+def test_apptest_phobert_selected_shows_calibrated_probabilities() -> None:
+    """With a local PhoBERT artifact, the radio defaults by val Macro-F1 and PhoBERT shows probabilities."""
+    pytest.importorskip("torch")
+    if not (PROJECT_ROOT / "models" / "phobert" / "metadata.json").is_file():
+        pytest.skip("không có artifact models/phobert")
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    assert not at.exception
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    if not radios:
+        pytest.skip("PhoBERT artifact không nạp được (thiếu Java/VnCoreNLP?)")
+    radios[0].set_value("phobert").run()
+    at.text_area(key="live_input_text").set_value("Thầy dạy rất hay.\nNhưng phòng học hơi nóng").run()
+    assert not at.exception
+    assert not at.error
+    page = "\n".join(m.value for m in at.markdown)
+    assert streamlit_app.PHOBERT_PROB_NOTE in page
+    assert "Xác suất (%)" in page
+    assert "Từ / cụm từ ảnh hưởng mạnh nhất" not in page
