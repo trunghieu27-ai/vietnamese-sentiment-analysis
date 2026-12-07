@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import logging
 from pathlib import Path
@@ -132,6 +133,65 @@ def measure_latency(
     }
 
 
+def _macro_f1_from_codes(codes: np.ndarray, num_classes: int = 3) -> float:
+    """Macro-F1 from ``y_true * K + y_pred`` codes (fast path for bootstrap resampling)."""
+    cm = np.bincount(codes, minlength=num_classes * num_classes).reshape(num_classes, num_classes)
+    tp = np.diag(cm).astype(float)
+    denom = cm.sum(axis=0) + cm.sum(axis=1)
+    f1 = np.divide(2 * tp, denom, out=np.zeros_like(tp), where=denom > 0)
+    return float(f1.mean())
+
+
+def paired_bootstrap_macro_f1(
+    y_true,
+    pred_a,
+    pred_b,
+    n_resamples: int = 1000,
+    seed: int = 42,
+) -> dict:
+    """Paired bootstrap of Macro-F1(a) - Macro-F1(b) on the same samples.
+
+    Returns ``delta`` (full-set difference), 95% percentile CI (``ci_low``,
+    ``ci_high``), one-sided ``p_value`` = share of resamples with delta <= 0,
+    and ``n_resamples``.
+    """
+    y = np.asarray(y_true, dtype=int)
+    codes_a = y * 3 + np.asarray(pred_a, dtype=int)
+    codes_b = y * 3 + np.asarray(pred_b, dtype=int)
+    delta = _macro_f1_from_codes(codes_a) - _macro_f1_from_codes(codes_b)
+
+    rng = np.random.default_rng(seed)
+    deltas = np.empty(n_resamples, dtype=float)
+    for i in range(n_resamples):
+        idx = rng.integers(0, len(y), size=len(y))
+        deltas[i] = _macro_f1_from_codes(codes_a[idx]) - _macro_f1_from_codes(codes_b[idx])
+
+    return {
+        "delta": float(delta),
+        "ci_low": float(np.percentile(deltas, 2.5)),
+        "ci_high": float(np.percentile(deltas, 97.5)),
+        "p_value": float(np.mean(deltas <= 0)),
+        "n_resamples": int(n_resamples),
+    }
+
+
+def load_phobert_candidate(models_dir: str | Path) -> tuple[object, dict] | None:
+    """Load ``<models_dir>/phobert`` if present and torch is installed; never raises."""
+    model_dir = Path(models_dir) / "phobert"
+    if not (model_dir / "metadata.json").is_file():
+        return None
+    if importlib.util.find_spec("torch") is None:
+        logger.warning("PhoBERT artifact found at %s but torch is not installed; skipping.", model_dir)
+        return None
+    try:
+        from src.dl.predictor import load_transformer_pipeline
+
+        return load_transformer_pipeline(model_dir)
+    except Exception as exc:  # noqa: BLE001 - optional candidate must not break ML evaluation
+        logger.warning("Could not load PhoBERT candidate from %s: %s", model_dir, exc)
+        return None
+
+
 def _contains_lexicon_term(text: str, lexicon: set[str] | list[str] | tuple[str, ...]) -> bool:
     """Check whether any single- or multi-word lexicon entry appears in ``text``."""
     lowered = text.lower()
@@ -259,6 +319,7 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
     detailed_models: dict[str, dict] = {}
 
     winner_test_pred = None
+    svm_test_pred = None
 
     for model_key, default_name in model_order:
         cand_meta = locked_candidates.get(model_key, {})
@@ -277,10 +338,13 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
         test_pred = pipeline.predict(X_test)
         test_metrics = compute_metrics(y_test, test_pred)
         latency = measure_latency(pipeline, X_test, warmup=1, repeats=5)
+        latency["device"] = "cpu"
 
         is_winner = model_key == winner_key
         if is_winner:
             winner_test_pred = test_pred
+        if model_key == "svm":
+            svm_test_pred = test_pred
 
         model_name = cand_meta.get("model_name", default_name)
         row = {
@@ -316,6 +380,69 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
             "test": test_metrics,
             "latency": latency,
         }
+
+    phobert_paths: dict[str, str] = {}
+    phobert = load_phobert_candidate(models_dir)
+    if phobert is not None:
+        ph_pipeline, ph_meta = phobert
+        ph_cfg = ph_meta.get("preprocessing_config")
+        ph_X_val = preprocess_texts(df_val["sentence"].tolist(), ph_cfg)
+        ph_X_test = preprocess_texts(df_test["sentence"].tolist(), ph_cfg)
+        ph_val_metrics = compute_metrics(y_val, ph_pipeline.predict(ph_X_val))
+        ph_test_pred = ph_pipeline.predict(ph_X_test)
+        ph_test_metrics = compute_metrics(y_test, ph_test_pred)
+        ph_latency = measure_latency(ph_pipeline, ph_X_test, warmup=1, repeats=3)
+        ph_latency["device"] = str(getattr(ph_pipeline, "device", "unknown"))
+        ph_name = ph_meta.get("model_name", "PhoBERT-base-v2")
+
+        metrics_rows.append({
+            "model_key": "phobert",
+            "model_name": ph_name,
+            "is_winner": False,
+            "val_macro_f1": round(ph_val_metrics["macro_f1"], 6),
+            "val_neutral_f1": round(ph_val_metrics["neutral_f1"], 6),
+            "test_accuracy": round(ph_test_metrics["accuracy"], 6),
+            "test_macro_f1": round(ph_test_metrics["macro_f1"], 6),
+            "test_neutral_precision": round(ph_test_metrics["neutral_precision"], 6),
+            "test_neutral_recall": round(ph_test_metrics["neutral_recall"], 6),
+            "test_neutral_f1": round(ph_test_metrics["neutral_f1"], 6),
+            "test_negative_f1": round(ph_test_metrics["negative_f1"], 6),
+            "test_positive_f1": round(ph_test_metrics["positive_f1"], 6),
+            "latency_median_ms_per_sample": round(ph_latency["median_ms_per_sample"], 6),
+            "latency_p95_ms_per_sample": round(ph_latency["p95_ms_per_sample"], 6),
+        })
+        confusion_matrices["phobert"] = {
+            "model_key": "phobert",
+            "model_name": ph_name,
+            "is_winner": False,
+            "raw": ph_test_metrics["confusion_matrix"],
+            "normalized": ph_test_metrics["confusion_matrix_normalized"],
+        }
+        detailed_models["phobert"] = {
+            "model_name": ph_name,
+            "is_winner": False,
+            "run_id": ph_meta.get("run_id"),
+            "validation": ph_val_metrics,
+            "test": ph_test_metrics,
+            "latency": ph_latency,
+        }
+
+        ph_error_path = reports_dir / "error_analysis_phobert.csv"
+        generate_error_analysis(df_test, ph_X_test, y_test, ph_test_pred).to_csv(
+            ph_error_path, index=False, encoding="utf-8"
+        )
+        phobert_paths["error_analysis_phobert_csv"] = str(ph_error_path)
+
+        if svm_test_pred is not None:
+            significance = {
+                "phobert_vs_svm": {
+                    "metric": "test_macro_f1",
+                    **paired_bootstrap_macro_f1(y_test, ph_test_pred, svm_test_pred),
+                }
+            }
+            sig_path = reports_dir / "significance.json"
+            sig_path.write_text(json.dumps(significance, indent=2, ensure_ascii=False), encoding="utf-8")
+            phobert_paths["significance_json"] = str(sig_path)
 
     # Ensure error analysis uses the saved winning pipeline if not already evaluated in loop.
     if winner_test_pred is None:
@@ -364,6 +491,7 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
         "error_analysis_csv": str(error_csv_path),
         "figures": figure_paths,
         "metrics": metrics_rows,
+        **phobert_paths,
     }
 
 
