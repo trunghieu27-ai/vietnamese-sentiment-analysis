@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import logging
 import platform
@@ -33,6 +34,7 @@ from transformers import (
 
 from src.data_loader import load_config, load_uit_vsfc
 from src.dl import segmentation
+from src.dl.augmentation import apply_train_augmentation, load_train_augmentation
 from src.dl.predictor import TransformerSentimentPipeline, encode, save_transformer_artifacts
 from src.evaluate import compute_metrics
 from src.preprocessing import (
@@ -285,7 +287,12 @@ def run_transformer_training(
     run_dir = reports_dir / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    splits = load_segmented_splits(config, segmenter)
+    raw_splits = load_uit_vsfc(config=config)
+    augment_files = [str(f) for f in (tcfg.get("augment_train_files") or [])]
+    augmentation = load_train_augmentation(augment_files, raw_splits)
+    if len(augmentation):
+        logger.info("Appending %d augmentation rows to train from %s", len(augmentation), augment_files)
+    splits = load_segmented_splits(config, segmenter, apply_train_augmentation(raw_splits, augmentation))
     y_val = splits["validation"]["sentiment"].astype(int).to_numpy()
 
     allowed = [cw for cw in tcfg.get("class_weight", [None, "balanced"])]
@@ -360,6 +367,11 @@ def run_transformer_training(
         "dataset_revision": config["dataset"].get("revision"),
         "config_hash": _compute_config_hash(config),
         "git_commit": _get_git_commit(),
+        "train_augmentation": {
+            "files": augment_files,
+            "rows": int(len(augmentation)),
+            "sha256": {f: hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in augment_files},
+        },
         "python_version": platform.python_version(),
         "package_versions": package_versions,
     }

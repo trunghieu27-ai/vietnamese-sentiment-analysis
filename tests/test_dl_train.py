@@ -102,3 +102,25 @@ def test_run_transformer_training_smoke(tmp_path: Path) -> None:
     assert len(seeds) == 2
     loaded, _ = load_transformer_pipeline(out["output_dir"], segmenter=FakeSegmenter(), device="cpu")
     assert loaded.predict(["dạy hay"]).shape == (1,)
+
+
+def test_run_transformer_training_appends_train_augmentation(tmp_path: Path) -> None:
+    cfg_path = _write_tiny_project(tmp_path)
+    aug = tmp_path / "aug.csv"
+    pd.DataFrame({"sentence": ["cả khoa chẳng ai bằng cô", "thầy thì không ai bằng rồi"],
+                  "sentiment": [2, 2], "topic": [0, 0]}).to_csv(aug, index=False, encoding="utf-8")
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["transformer"]["augment_train_files"] = [str(aug)]
+    cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+
+    out = run_transformer_training(cfg_path, segmenter=FakeSegmenter(),
+                                   model_source=make_tiny_model_dir(tmp_path), seeds=[42], max_epochs=1)
+    seg_train = pd.read_csv(tmp_path / "processed" / "phobert_seg_train.csv")
+    assert len(seg_train) == len(TINY_SENTENCES) + 2
+    assert seg_train["sentence"].iloc[-1] == "thầy thì không ai bằng rồi"
+    seg_val = pd.read_csv(tmp_path / "processed" / "phobert_seg_validation.csv")
+    assert len(seg_val) == len(TINY_SENTENCES)
+    meta = json.loads((Path(out["output_dir"]) / "metadata.json").read_text(encoding="utf-8"))
+    assert meta["train_augmentation"]["rows"] == 2
+    assert meta["train_augmentation"]["files"] == [str(aug)]
+    assert len(meta["train_augmentation"]["sha256"][str(aug)]) == 64
