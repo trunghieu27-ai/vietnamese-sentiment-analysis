@@ -77,3 +77,15 @@ def test_real_vncorenlp_segments_and_restores_cwd() -> None:
     out = seg.segment(["giảng viên dạy rất dễ hiểu.\nsinh viên học môn học này"])
     assert os.getcwd() == cwd
     assert "giảng_viên" in out[0] and "môn_học" in out[0]
+
+
+def test_dl_package_disables_hub_kernels_by_default() -> None:
+    """transformers>=5 + `kernels` fetches activation kernels from the Hub on every forward
+    (rate-limited -> crash mid-training). The DL package must default USE_HUB_KERNELS off."""
+    import subprocess
+    import sys
+
+    code = "import os; os.environ.pop('USE_HUB_KERNELS', None); import src.dl; print(os.environ['USE_HUB_KERNELS'])"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "0"
