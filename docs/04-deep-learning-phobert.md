@@ -82,7 +82,7 @@ transformer:
 | DL01 | PhoBERT, CE không trọng số, 3 seed | Baseline DL |
 | DL02 | PhoBERT, CE `balanced`, 3 seed | Cải thiện Neutral |
 
-**Chọn cấu hình:** lấy cấu hình (DL01 hoặc DL02) có **trung bình val Macro-F1 qua 3 seed** cao nhất. Trong cấu hình đó, seed có val Macro-F1 cao nhất trở thành artifact đã khoá. Ghi mean ± std của từng cấu hình vào `reports/runs/<run_id>/dl_seeds.csv`.
+**Chọn cấu hình:** lấy cấu hình (DL01 hoặc DL02) có **trung bình val Macro-F1 qua 3 seed** cao nhất. Trong cấu hình đó, seed có val Macro-F1 cao nhất trở thành artifact đã khoá. Ghi từng seed vào `reports/runs/<run_id>/dl_seeds.csv`; mean ± std của từng cấu hình vào `reports/runs/<run_id>/summary.json` và trường `seed_summary` của metadata.
 
 **Temperature scaling:** tìm `T > 0` minimise NLL của `softmax(logits_val / T)` trên validation, lưu vào metadata. Phép này không đổi argmax, nên không ảnh hưởng metric phân loại.
 
@@ -147,14 +147,14 @@ models/vncorenlp/             # gitignore: VnCoreNLP jar + models
 
 Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, VnCoreNLP 1.2 (`py_vncorenlp`). Mỗi run khoảng 4–5 phút (khoảng 48 giây/epoch).
 
-**Validation, 3 seed mỗi cấu hình** (`reports/runs/run_20261207_152220_dl/dl_seeds.csv`):
+**Validation, 3 seed mỗi cấu hình** (mean ± std: `models/phobert/metadata.json` → `seed_summary`, đã commit; từng seed: `reports/runs/run_20261207_152220_dl/dl_seeds.csv`, thư mục `runs/` không commit):
 
 | Cấu hình | Val Macro-F1 (mean ± std) | Val F1 Neutral (mean ± std) | Từng seed (42 / 43 / 44) |
 |---|---:|---:|---|
 | **DL01** — CE không trọng số | **0.8807 ± 0.0034** | **0.7119 ± 0.0085** | 0.876 / 0.882 / 0.884 |
 | DL02 — CE `balanced` | 0.8737 ± 0.0037 | 0.6913 ± 0.0118 | 0.879 / 0.873 / 0.869 |
 
-→ Chọn **DL01**; artifact khoá là seed 44 (best epoch 6), temperature **T = 1.465**. Trên dữ liệu này, trọng số lớp **không** giúp lớp Neutral: DL02 kém hơn DL01 ở cả hai metric.
+→ Chọn **DL01**; artifact khoá là seed 44 (best epoch 6), temperature **T = 1.465**. Không quan sát thấy lợi ích của trọng số lớp cho lớp Neutral: DL02 thấp hơn DL01 ở cả hai metric, nhưng chênh lệch nhỏ (0.007 Macro-F1, 0.02 F1 Neutral) so với độ lệch chuẩn và chỉ có 3 seed, nên chưa đủ để kết luận trọng số lớp có hại.
 
 **Test (đánh giá một lần, sau khi khoá):**
 
@@ -166,7 +166,7 @@ Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, Vn
 - Paired bootstrap (1000 lần lấy mẫu, seed 42): ΔMacro-F1 = **+0.114**, CI 95% **[0.085, 0.143]**, p < 0.001.
 - Confusion matrix PhoBERT (hàng = thật; Neg/Neu/Pos): `[[1364, 22, 23], [33, 90, 44], [39, 16, 1535]]`. Neutral vẫn là lớp khó nhất (77/167 câu Neutral bị đoán sai).
 - Latency: 1.74 ms/câu khi chạy batch trên CUDA (bao gồm tách từ VnCoreNLP), so với 0.013 ms/câu của SVM trên CPU.
-- Lỗi định tính: câu khen dạng phủ định ("trong trường thì không ai bằng thầy") bị đoán Neutral. Hướng tiếp theo nếu cần: bổ sung mẫu dạng này vào tập train, hoặc chỉnh ngưỡng riêng cho lớp Neutral (ngoài phạm vi phiên bản này).
+- Ví dụ thử thủ công (không thuộc tập test, không có trong báo cáo lỗi): câu khen dạng phủ định "trong trường thì không ai bằng thầy" bị PhoBERT đoán Neutral (46,5%), trong khi Linear SVM có regex `normalize_idioms` dành riêng cho mẫu câu này. Hướng tiếp theo nếu cần: bổ sung mẫu dạng này vào tập train, hoặc chỉnh ngưỡng riêng cho lớp Neutral (ngoài phạm vi phiên bản này).
 
 **Ghi chú kỹ thuật phát sinh khi triển khai:**
 - transformers ≥ 5 kèm gói `kernels` tải kernel GELU từ Hugging Face Hub ở mỗi lượt forward trên CUDA. Lần huấn luyện đầu tiên dừng ở epoch 3 do HTTP 429. `src/dl/__init__.py` mặc định đặt `USE_HUB_KERNELS=0`.

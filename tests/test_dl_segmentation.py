@@ -89,3 +89,40 @@ def test_dl_package_disables_hub_kernels_by_default() -> None:
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "0"
+
+
+def test_java_available_via_java_home_without_path(tmp_path: Path, monkeypatch) -> None:
+    """JAVA_HOME alone is a valid setup for pyjnius even when `java` is not on PATH."""
+    from src.dl import segmentation
+
+    exe = "java.exe" if os.name == "nt" else "java"
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / exe).write_text("")
+    monkeypatch.setenv("JAVA_HOME", str(tmp_path))
+    monkeypatch.setattr(segmentation.shutil, "which", lambda name: None)
+    assert segmentation._java_available() is True
+
+
+def test_java_unavailable_without_path_or_valid_home(tmp_path: Path, monkeypatch) -> None:
+    from src.dl import segmentation
+
+    monkeypatch.setenv("JAVA_HOME", str(tmp_path / "missing"))
+    monkeypatch.setattr(segmentation.shutil, "which", lambda name: None)
+    assert segmentation._java_available() is False
+
+
+def test_ensure_java_home_survives_undecodable_output(monkeypatch) -> None:
+    """A non-ASCII java.home must not crash detection (decode with replacement)."""
+    from src.dl import segmentation
+
+    seen: dict = {}
+
+    def fake_run(*args, **kwargs):
+        seen.update(kwargs)
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")
+
+    monkeypatch.setenv("JAVA_HOME", "")
+    monkeypatch.setattr(segmentation.shutil, "which", lambda name: "C:/java.exe")
+    monkeypatch.setattr(segmentation.subprocess, "run", fake_run)
+    segmentation._ensure_java_home()  # must not raise
+    assert seen.get("encoding") == "utf-8" and seen.get("errors") == "replace"

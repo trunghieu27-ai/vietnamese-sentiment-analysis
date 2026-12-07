@@ -176,7 +176,13 @@ def load_phobert_model(
     if not (model_dir / "metadata.json").is_file():
         return None, None, f"Chưa có mô hình PhoBERT tại: {model_dir}"
     if importlib.util.find_spec("torch") is None:
-        return None, None, "Chưa cài PyTorch/transformers (xem requirements-dl.txt)."
+        return None, None, "Chưa cài PyTorch/transformers (xem requirements-dl.txt)"
+    if not (model_dir / "config.json").is_file():
+        # metadata.json is committed but weights are gitignored (fresh clone).
+        return None, None, (
+            "Chưa có trọng số PhoBERT trên máy này; huấn luyện bằng "
+            "python -m src.dl.train_transformer --config configs/config.yaml"
+        )
     try:
         pipeline, metadata = load_model_artifacts(model_path=model_dir)
         # Initialise VnCoreNLP now so a missing Java/model surfaces here, not mid-prediction.
@@ -978,7 +984,8 @@ def render_demo_page(
         if choice == "phobert":
             active_pipeline, active_meta = phobert_pipeline, phobert_meta
     elif phobert_err and PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json").is_file():
-        st.info(f"PhoBERT chưa dùng được ({phobert_err}). Đang dùng {winner_meta.get('model_name', 'Linear SVM')}.")
+        reason = phobert_err.strip().rstrip(".")
+        st.info(f"PhoBERT chưa dùng được: {reason}. Đang dùng {winner_meta.get('model_name', 'Linear SVM')}.")
 
     if "live_input_text" not in st.session_state:
         st.session_state["live_input_text"] = PRESET_COMMENTS[3][1]

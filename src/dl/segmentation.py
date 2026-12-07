@@ -38,14 +38,25 @@ def _ensure_java_home() -> None:
         proc = subprocess.run(
             [java, "-XshowSettings:properties", "-version"],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, ValueError):
         return
     match = _JAVA_HOME_RE.search((proc.stderr or "") + "\n" + (proc.stdout or ""))
     if match:
         os.environ["JAVA_HOME"] = match.group(1)
+
+
+def _java_available() -> bool:
+    """Java is usable if JAVA_HOME points at a JDK/JRE with bin/java, or ``java`` is on PATH."""
+    java_home = os.environ.get("JAVA_HOME")
+    if java_home:
+        exe = "java.exe" if os.name == "nt" else "java"
+        if (Path(java_home) / "bin" / exe).is_file():
+            return True
+    return shutil.which("java") is not None
 
 
 class VnCoreNLPSegmenter:
@@ -78,8 +89,10 @@ class VnCoreNLPSegmenter:
                 f"Không tìm thấy VnCoreNLP tại {save_dir}. Tải bằng: "
                 "python -c \"import py_vncorenlp; py_vncorenlp.download_model(save_dir=r'<đường dẫn tuyệt đối>')\""
             )
-        if shutil.which("java") is None:
-            raise SegmenterUnavailableError("VnCoreNLP cần Java (>= 8) trên PATH nhưng không tìm thấy 'java'.")
+        if not _java_available():
+            raise SegmenterUnavailableError(
+                "VnCoreNLP cần Java (>= 8): đặt JAVA_HOME hoặc thêm 'java' vào PATH."
+            )
         _ensure_java_home()
         try:
             import py_vncorenlp

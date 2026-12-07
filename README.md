@@ -184,7 +184,7 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 
 - Paired bootstrap trên test (1000 lần lấy mẫu): Macro-F1 PhoBERT − Linear SVM = **+0.114**, CI 95% [0.085, 0.143] (`reports/significance.json`).
 - Số câu test bị đoán sai: PhoBERT 177/3.166, Linear SVM 341/3.166.
-- Điểm yếu đã biết: câu khen dạng phủ định ("trong trường thì không ai bằng thầy") bị PhoBERT đoán Neutral; nhánh SVM xử lý được nhờ regex `normalize_idioms`.
+- Ví dụ thử thủ công (không thuộc tập test): câu khen dạng phủ định "trong trường thì không ai bằng thầy" bị PhoBERT đoán Neutral; nhánh SVM có regex `normalize_idioms` dành riêng cho mẫu câu này.
 
 ---
 

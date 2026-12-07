@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -249,3 +250,17 @@ def test_apptest_phobert_selected_shows_calibrated_probabilities() -> None:
     assert streamlit_app.PHOBERT_PROB_NOTE in page
     assert "Xác suất (%)" in page
     assert "Từ / cụm từ ảnh hưởng mạnh nhất" not in page
+
+
+def test_load_phobert_metadata_without_weights_gives_clear_hint(tmp_path: Path) -> None:
+    """Fresh clone: committed metadata.json but no (gitignored) weights -> Vietnamese hint, not a raw HF error."""
+    pytest.importorskip("torch")
+    from tests.dl_fixtures import transformer_metadata
+
+    model_dir = tmp_path / "models" / "phobert"
+    model_dir.mkdir(parents=True)
+    (model_dir / "metadata.json").write_text(json.dumps(transformer_metadata()), encoding="utf-8")
+    pipe, meta, err = streamlit_app.load_phobert_model(tmp_path)
+    assert pipe is None and meta is None
+    assert "Chưa có trọng số PhoBERT" in err
+    assert "src.dl.train_transformer" in err
