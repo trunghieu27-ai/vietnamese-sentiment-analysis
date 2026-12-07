@@ -81,8 +81,19 @@ def load_model_artifacts(
     model_path: str | Path = DEFAULT_MODEL_PATH,
     metadata_path: str | Path = DEFAULT_METADATA_PATH,
 ) -> tuple[object, dict[str, Any]]:
-    """Load trained sklearn Pipeline and validated metadata from disk."""
+    """Load a trained model and its validated metadata from disk.
+
+    ``model_path`` may be a ``.joblib`` sklearn Pipeline (metadata read from
+    ``metadata_path``) or a PhoBERT artifact directory (metadata read from
+    ``<model_path>/metadata.json``; ``metadata_path`` is ignored). torch is only
+    imported for the directory case.
+    """
     model_file = Path(model_path)
+    if model_file.is_dir():
+        from src.dl.predictor import load_transformer_pipeline
+
+        return load_transformer_pipeline(model_file)
+
     metadata_file = Path(metadata_path)
 
     if not model_file.is_file():
@@ -290,13 +301,13 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--model",
         type=str,
         default=str(DEFAULT_MODEL_PATH),
-        help="Đường dẫn tới file pipeline (.joblib).",
+        help="File pipeline (.joblib) hoặc thư mục mô hình PhoBERT (vd. models/phobert).",
     )
     parser.add_argument(
         "--metadata",
         type=str,
         default=str(DEFAULT_METADATA_PATH),
-        help="Đường dẫn tới file metadata (.json).",
+        help="File metadata (.json); bỏ qua khi --model là thư mục PhoBERT.",
     )
     parser.add_argument(
         "--json",
