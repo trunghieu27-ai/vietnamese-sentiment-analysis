@@ -44,12 +44,36 @@ def test_get_segmenter_resolves_relative_save_dir_to_absolute() -> None:
     assert seg.save_dir.parts[-2:] == ("models", "vncorenlp")
 
 
+def test_ensure_java_home_detects_from_java_on_path(monkeypatch) -> None:
+    from src.dl import segmentation
+
+    class Proc:
+        stderr = "Property settings:\n    java.class.path = \n    java.home = C:\\Java\\jdk-24\n    java.vendor = Oracle\n"
+        stdout = ""
+
+    # setenv (not delenv) so monkeypatch restores the real value; empty counts as unset.
+    monkeypatch.setenv("JAVA_HOME", "")
+    monkeypatch.setattr(segmentation.shutil, "which", lambda name: "C:/java.exe")
+    monkeypatch.setattr(segmentation.subprocess, "run", lambda *a, **k: Proc())
+    segmentation._ensure_java_home()
+    assert os.environ["JAVA_HOME"] == r"C:\Java\jdk-24"
+
+
+def test_ensure_java_home_keeps_existing_value(monkeypatch) -> None:
+    from src.dl import segmentation
+
+    monkeypatch.setenv("JAVA_HOME", "D:/jdk")
+    monkeypatch.setattr(segmentation.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError))
+    segmentation._ensure_java_home()
+    assert os.environ["JAVA_HOME"] == "D:/jdk"
+
+
 @pytest.mark.vncorenlp
 def test_real_vncorenlp_segments_and_restores_cwd() -> None:
     from src.data_loader import load_config
 
     cwd = os.getcwd()
     seg = get_segmenter(load_config("configs/config.yaml")["transformer"])
-    out = seg.segment(["giảng viên dạy rất dễ hiểu.\nphòng học nóng"])
+    out = seg.segment(["giảng viên dạy rất dễ hiểu.\nsinh viên học môn học này"])
     assert os.getcwd() == cwd
-    assert "giảng_viên" in out[0] and "phòng_học" in out[0]
+    assert "giảng_viên" in out[0] and "môn_học" in out[0]

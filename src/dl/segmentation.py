@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,6 +22,30 @@ _BACKEND_CACHE: dict[str, Callable[[str], list[str]]] = {}
 
 class SegmenterUnavailableError(RuntimeError):
     """Raised when Java, the VnCoreNLP model files, or the Python binding are missing."""
+
+
+_JAVA_HOME_RE = re.compile(r"^\s*java\.home\s*=\s*(.+?)\s*$", re.MULTILINE)
+
+
+def _ensure_java_home() -> None:
+    """pyjnius needs JAVA_HOME; derive it from the ``java`` on PATH when it is unset."""
+    if os.environ.get("JAVA_HOME"):
+        return
+    java = shutil.which("java")
+    if java is None:
+        return
+    try:
+        proc = subprocess.run(
+            [java, "-XshowSettings:properties", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return
+    match = _JAVA_HOME_RE.search((proc.stderr or "") + "\n" + (proc.stdout or ""))
+    if match:
+        os.environ["JAVA_HOME"] = match.group(1)
 
 
 class VnCoreNLPSegmenter:
@@ -54,6 +80,7 @@ class VnCoreNLPSegmenter:
             )
         if shutil.which("java") is None:
             raise SegmenterUnavailableError("VnCoreNLP cần Java (>= 8) trên PATH nhưng không tìm thấy 'java'.")
+        _ensure_java_home()
         try:
             import py_vncorenlp
         except ImportError as exc:
