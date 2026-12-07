@@ -30,3 +30,21 @@ search:
 output:
   models_dir: models
   reports_dir: reports
+transformer:
+  base_model: vinai/phobert-base-v2
+  max_length: 128
+  learning_rate: 2.0e-5
+  train_batch_size: 32
+  eval_batch_size: 64
+  epochs: 6
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  grad_clip: 1.0
+  early_stopping_patience: 2
+  fp16: true
+  seeds: [42, 43, 44]
+  class_weight: [null, balanced]
+  output_dir: models/phobert
+  segmenter:
+    backend: py_vncorenlp
+    save_dir: models/vncorenlp

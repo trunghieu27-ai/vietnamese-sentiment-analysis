@@ -1,0 +1,7 @@
+# Cài torch trước: pip install torch --index-url https://download.pytorch.org/whl/cu126
+# Nhánh Deep Learning (PhoBERT) — tùy chọn; nhánh ML chỉ cần requirements.txt.
+# VnCoreNLP cần Java >= 8 trên PATH.
+torch
+transformers
+safetensors
+py_vncorenlp

@@ -11,3 +11,7 @@ reports/runs/
 reports/figures/
 *.egg-info/
 .DS_Store
+.superpowers/
+models/vncorenlp/
+models/phobert/*
+!models/phobert/metadata.json
