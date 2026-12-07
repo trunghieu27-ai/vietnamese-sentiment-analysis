@@ -171,3 +171,35 @@ Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, Vn
 **Ghi chú kỹ thuật phát sinh khi triển khai:**
 - transformers ≥ 5 kèm gói `kernels` tải kernel GELU từ Hugging Face Hub ở mỗi lượt forward trên CUDA. Lần huấn luyện đầu tiên dừng ở epoch 3 do HTTP 429. `src/dl/__init__.py` mặc định đặt `USE_HUB_KERNELS=0`.
 - `py_vncorenlp.download_model` cần `wget` (Windows không có); README có lệnh tải thủ công. pyjnius cần `JAVA_HOME`; segmenter tự dò từ `java` trên PATH.
+
+## 13. Bổ sung dữ liệu câu khen dạng phủ định (v2, 2026-12-07)
+
+**Vấn đề (v1).** Câu "trong trường thì không ai bằng thầy" bị đoán Neutral (46,5%), với logits gần 0 (−0.54 / 0.60 / 0.07). Nguyên nhân nằm ở độ phủ của dữ liệu:
+- UIT-VSFC (cả train, validation và test) có **0** câu chứa "không ai bằng".
+- Các câu dạng "không/chẳng (có) ai…" có 15 câu trong train, **14 câu là Negative** ("không ai hiểu", "không ai nghe được"…).
+- Câu này không có từ khen nào; khi thêm từ khen ("không ai **dạy hay** bằng thầy") thì v1 đoán Positive 95%.
+- Linear SVM không có regex `normalize_idioms` cũng đoán Negative. Regex làm SVM đúng bằng cách chèn "rất tốt tuyệt vời" vào câu.
+
+**Cách làm.**
+- `data/augment/negated_praise_train.csv` gồm 50 câu viết tay, chỉ thêm vào **train**: 40 câu khen dạng phủ định ("không ai bằng / sánh kịp / qua được", "không có giảng viên nào … bằng", "không chê vào đâu được", "chẳng bao giờ nhàm chán", "không ai muốn nghỉ học"…), 10 câu chê đối chứng ("không ai hiểu gì cả", "không thầy nào cho điểm khắt khe bằng", "chưa thấy môn nào tổ chức tệ bằng"…).
+- Khai báo bằng `transformer.augment_train_files` trong config. `src/dl/augmentation.py` từ chối mọi câu trùng validation/test (so khớp sau khi chuẩn hoá chữ hoa, Unicode, khoảng trắng, dấu câu cuối). Metadata ghi số dòng và sha256 của file (`train_augmentation`).
+- Validation và test **không đổi**, nên metric so sánh trực tiếp được với v1.
+- Bộ câu thử riêng `data/augment/negated_praise_probe.csv` gồm 20 câu (12 khen phủ định, 6 câu chê dùng "không ai/không có…", 2 câu trung lập), viết khác với câu bổ sung và không trùng với train. Bộ này chỉ dùng để chẩn đoán, không dùng để huấn luyện hay chọn mô hình. Chạy bằng `python -m src.dl.probe`.
+- Tiêu chí chọn v2, chốt **trước khi** xem test: val Macro-F1 không kém v1 quá mức dao động giữa các seed **và** điểm probe tăng.
+
+**Kết quả (run `run_20261207_161246_dl`).**
+
+| | v1 (`run_20261207_152220_dl`) | v2 (có bổ sung) |
+|---|---:|---:|
+| DL01 val Macro-F1 (mean ± std, 3 seed) | 0.8807 ± 0.0034 | 0.8760 ± 0.0054 |
+| DL02 val Macro-F1 (mean ± std) | 0.8737 ± 0.0037 | 0.8717 ± 0.0046 |
+| Mô hình khoá: cấu hình / seed / val Macro-F1 / T | DL01 / 44 / 0.884 / 1.465 | DL01 / 44 / 0.883 / 1.448 |
+| **Probe: đúng tất cả (20)** | 75% | **95%** |
+| Probe: khen phủ định (12) / chê (6) / trung lập (2) | 8 / 6 / 1 | **12** / 6 / 1 |
+| Test Macro-F1 / Accuracy / F1 Neutral | 0.844 / 0.944 / 0.610 | 0.841 / 0.944 / 0.602 |
+| Test: số câu sai (trên 3.166) | 177 | 177 |
+
+- Test v2 − v1 (paired bootstrap, chỉ để báo cáo): ΔMacro-F1 = −0.003, CI 95% [−0.017, +0.013], p = 0.63, tức không có khác biệt có ý nghĩa. Hai mô hình khác nhau ở 46 câu (`reports/significance.json` → `phobert_vs_svm`, `phobert_v2_vs_v1`).
+- Bốn câu v1 sai giờ đều đúng: "trong trường thì không ai bằng thầy", "không ai bằng", "trong trường không có giảng viên nào dạy hay bằng thầy", "cô dạy thì chẳng có gì để phàn nàn". Không có câu chê đối chứng nào bị đoán thành khen.
+- **Giới hạn:** bộ thử chỉ có 20 câu, nên đây là tín hiệu định hướng, không có ý nghĩa thống kê. Câu thử số 0 và 1 khá gần với vài câu bổ sung ("ở trường này không ai bằng thầy"), nên bằng chứng cho khả năng tổng quát hoá chủ yếu đến từ hai câu có cách diễn đạt khác mà v1 từng sai (số 2 "không có giảng viên nào dạy hay bằng" và số 7 "chẳng có gì để phàn nàn"). Câu trung lập "lớp có bốn mươi bạn , không ai được miễn thi" vẫn bị đoán Negative ở cả v1 và v2.
+- Bản v1 được giữ tại `models/phobert_v1/` (gitignore) để so sánh hoặc quay lại.

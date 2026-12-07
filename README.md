@@ -173,18 +173,18 @@ curl.exe -L -o models/vncorenlp/models/wordsegmenter/wordsegmenter.rdr "$B/model
 
 Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SVM; thiếu torch, Java hoặc artifact thì dùng Linear SVM.
 
-### Kết quả (run `run_20261207_152220_dl`, số liệu từ `reports/metrics.csv`)
+### Kết quả (mô hình hiện tại: run `run_20261207_161246_dl`, train có bổ sung câu khen phủ định; số liệu từ `reports/metrics.csv`)
 
 | Mô hình | Val Macro-F1 | Test Macro-F1 | Test Accuracy | Test F1 Neutral | Latency (ms/câu, batch) |
 |---|---:|---:|---:|---:|---:|
 | Naive Bayes | 0.696 | 0.647 | 0.863 | 0.170 | 0.013 (CPU) |
 | Logistic Regression | 0.764 | 0.731 | 0.886 | 0.363 | 0.013 (CPU) |
 | Linear SVM | 0.775 | 0.729 | 0.892 | 0.354 | 0.013 (CPU) |
-| **PhoBERT-base-v2** (DL01, seed 44) | **0.884** | **0.844** | **0.944** | **0.610** | 1.74 (CUDA) |
+| **PhoBERT-base-v2** (DL01, seed 44, v2) | **0.883** | **0.841** | **0.944** | **0.602** | 1.53 (CUDA) |
 
-- Paired bootstrap trên test (1000 lần lấy mẫu): Macro-F1 PhoBERT − Linear SVM = **+0.114**, CI 95% [0.085, 0.143] (`reports/significance.json`).
+- Paired bootstrap trên test (1000 lần lấy mẫu): Macro-F1 PhoBERT − Linear SVM = **+0.112**, CI 95% [0.083, 0.140] (`reports/significance.json`).
 - Số câu test bị đoán sai: PhoBERT 177/3.166, Linear SVM 341/3.166.
-- Ví dụ thử thủ công (không thuộc tập test): câu khen dạng phủ định "trong trường thì không ai bằng thầy" bị PhoBERT đoán Neutral; nhánh SVM có regex `normalize_idioms` dành riêng cho mẫu câu này.
+- **Câu khen dạng phủ định** ("trong trường thì không ai bằng thầy"): UIT-VSFC không có mẫu câu này, nên bản PhoBERT đầu tiên (v1) đoán Neutral. Bản hiện tại (v2) bổ sung 50 câu viết tay **chỉ vào train** (`data/augment/negated_praise_train.csv`: 40 câu khen phủ định + 10 câu chê đối chứng dạng "không ai …"). Kết quả trên bộ 20 câu thử riêng (`data/augment/negated_praise_probe.csv`, `reports/probe_negated_praise.json`): v1 đúng 75%, **v2 đúng 95%**, Linear SVM + regex đúng 40%. Trên test, v2 so với v1 chênh −0.003 Macro-F1, CI 95% [−0.017, +0.013], tức không có khác biệt có ý nghĩa. Xem doc 04 §13.
 
 ---
 
