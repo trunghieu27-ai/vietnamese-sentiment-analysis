@@ -1,0 +1,51 @@
+sentence,sentiment,topic
+trong khoa thì không ai bằng cô .,2,0
+dạy lập trình thì không ai bằng thầy .,2,0
+về độ nhiệt tình thì không ai bằng cô ấy .,2,0
+nói về sự tận tâm thì chẳng ai bằng thầy .,2,0
+giảng lý thuyết dễ hiểu thì không ai bằng cô .,2,0
+cách thầy giải thích ví dụ thì không ai sánh được .,2,0
+kinh nghiệm thực tế của cô không ai sánh kịp .,2,0
+sự chu đáo của thầy thì không ai qua được .,2,0
+không có giảng viên nào dạy tận tình bằng cô .,2,0
+em chưa gặp giảng viên nào nhiệt tình bằng thầy .,2,0
+chưa có môn nào em thấy bổ ích bằng môn này .,2,1
+"trong các thầy em từng học , không thầy nào giảng dễ hiểu bằng thầy .",2,0
+cách dạy của cô không chê vào đâu được .,2,0
+phòng thực hành mới không có gì để chê .,2,2
+"thầy chuẩn bị bài giảng kỹ , không có điểm nào để chê .",2,0
+"tài liệu môn học đầy đủ , chẳng có gì phải phàn nàn .",2,1
+bài giảng của thầy không thể tốt hơn được nữa .,2,0
+cô hỗ trợ sinh viên như vậy thì không còn gì để đòi hỏi thêm .,2,0
+thầy giảng không hề khó hiểu chút nào .,2,0
+"cô chưa bao giờ đi dạy muộn , luôn đúng giờ .",2,0
+tiết học của thầy chẳng bao giờ nhàm chán .,2,0
+thầy không bao giờ ngại giải đáp thắc mắc của sinh viên .,2,0
+môn học không hề khô khan như em nghĩ .,2,1
+cô chưa từng làm sinh viên thất vọng .,2,0
+thầy dạy số hai thì không ai dám nhận số một .,2,0
+"về chuyên môn thì cô là số một , không ai qua được .",2,0
+không ai trong lớp là không thích cách dạy của thầy .,2,0
+không bạn nào không khen cô dạy hay .,2,0
+học với thầy thì không ai muốn bỏ buổi nào .,2,0
+"lớp của cô lúc nào cũng đông , không ai muốn nghỉ học .",2,0
+không có lý do gì để không đăng ký học thầy .,2,0
+em không hối hận khi chọn học lớp của cô .,2,0
+không uổng công em dậy sớm đi học môn này .,2,1
+ở trường này không ai bằng thầy .,2,0
+cả khoa chẳng ai bằng cô .,2,0
+thầy thì không ai bằng rồi .,2,0
+dạy môn này không ai bằng thầy được .,2,0
+giảng viên như cô thì không ai bằng .,2,0
+so với các thầy khác thì không ai bằng thầy .,2,0
+"cô là nhất , không ai bằng .",2,0
+cả lớp không ai theo kịp tốc độ giảng của thầy .,0,0
+thầy giảng xong không ai hiểu gì cả .,0,0
+không có giảng viên nào hỗ trợ khi chúng em hỏi bài .,0,0
+không có tài liệu nào để ôn thi cuối kỳ .,0,1
+không ai giải thích cho sinh viên cách tính điểm .,0,1
+môn này không ai muốn học lại lần hai vì quá nặng .,0,1
+phòng máy không có máy nào chạy ổn định .,0,2
+em chưa thấy môn nào tổ chức tệ bằng môn này .,0,1
+không thầy nào cho điểm khắt khe bằng thầy .,0,0
+"trong khoa không ai cho bài tập nhiều bằng thầy , làm không kịp .",0,0

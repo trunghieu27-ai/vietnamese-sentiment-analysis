@@ -1,6 +1,9 @@
 # Vietnamese Sentiment Analysis (UIT-VSFC)
 
-Hệ thống phân loại cảm xúc phản hồi sinh viên tiếng Việt sử dụng **Machine Learning truyền thống** kết hợp biểu diễn đặc trưng **TF-IDF** (không sử dụng Deep Learning / neural network).
+Hệ thống phân loại cảm xúc phản hồi sinh viên tiếng Việt gồm hai nhánh:
+
+- **Baseline — Machine Learning truyền thống** + đặc trưng **TF-IDF** (NB / LR / Linear SVM), chạy hoàn toàn trên CPU.
+- **Mở rộng — Deep Learning**: fine-tune **PhoBERT-base-v2** với tách từ **VnCoreNLP** (tùy chọn; xem [docs/04](docs/04-deep-learning-phobert.md)).
 
 ---
 
@@ -132,6 +135,56 @@ Tùy chọn đường dẫn artifact và định dạng JSON:
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
+
+---
+
+## 5b. Nhánh Deep Learning — PhoBERT (tùy chọn)
+
+Đặc tả đầy đủ: [docs/04-deep-learning-phobert.md](docs/04-deep-learning-phobert.md). Cần GPU NVIDIA (đã thử trên RTX 4060 8GB) để huấn luyện; suy luận chạy được trên CPU.
+
+### Cài đặt
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+.\.venv\Scripts\python.exe -m pip install -r requirements-dl.txt
+```
+
+- Cần **Java ≥ 8** trên `PATH` (VnCoreNLP). Nếu chưa đặt `JAVA_HOME`, hệ thống tự dò từ `java`.
+- Tải VnCoreNLP (chỉ cần bộ tách từ) vào `models/vncorenlp/`. `py_vncorenlp.download_model` cần `wget`, nên trên Windows tải thủ công:
+
+```powershell
+$B = "https://raw.githubusercontent.com/vncorenlp/VnCoreNLP/master"
+New-Item -ItemType Directory -Force models/vncorenlp/models/wordsegmenter | Out-Null
+curl.exe -L -o models/vncorenlp/VnCoreNLP-1.2.jar "$B/VnCoreNLP-1.2.jar"
+curl.exe -L -o models/vncorenlp/models/wordsegmenter/vi-vocab "$B/models/wordsegmenter/vi-vocab"
+curl.exe -L -o models/vncorenlp/models/wordsegmenter/wordsegmenter.rdr "$B/models/wordsegmenter/wordsegmenter.rdr"
+```
+
+### Huấn luyện, đánh giá, dự đoán
+
+```powershell
+# DL01 (CE thường) + DL02 (CE class_weight=balanced), mỗi cấu hình 3 seed
+.\.venv\Scripts\python.exe -m src.dl.train_transformer --config configs/config.yaml
+# Đánh giá 4 mô hình (NB/LR/SVM + PhoBERT) + paired bootstrap PhoBERT vs SVM
+.\.venv\Scripts\python.exe -m src.evaluate --config configs/config.yaml
+# Dự đoán bằng PhoBERT: truyền thư mục mô hình
+.\.venv\Scripts\python.exe -m src.predict --model models/phobert --text "Phòng học hơi nóng nhưng thầy giảng khá ổn." --json
+```
+
+Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SVM; thiếu torch, Java hoặc artifact thì dùng Linear SVM.
+
+### Kết quả (mô hình hiện tại: run `run_20261207_161246_dl`, train có bổ sung câu khen phủ định; số liệu từ `reports/metrics.csv`)
+
+| Mô hình | Val Macro-F1 | Test Macro-F1 | Test Accuracy | Test F1 Neutral | Latency (ms/câu, batch) |
+|---|---:|---:|---:|---:|---:|
+| Naive Bayes | 0.696 | 0.647 | 0.863 | 0.170 | 0.013 (CPU) |
+| Logistic Regression | 0.764 | 0.731 | 0.886 | 0.363 | 0.013 (CPU) |
+| Linear SVM | 0.775 | 0.729 | 0.892 | 0.354 | 0.013 (CPU) |
+| **PhoBERT-base-v2** (DL01, seed 44, v2) | **0.883** | **0.841** | **0.944** | **0.602** | 1.53 (CUDA) |
+
+- Paired bootstrap trên test (1000 lần lấy mẫu): Macro-F1 PhoBERT − Linear SVM = **+0.112**, CI 95% [0.083, 0.140] (`reports/significance.json`).
+- Số câu test bị đoán sai: PhoBERT 177/3.166, Linear SVM 341/3.166.
+- **Câu khen dạng phủ định** ("trong trường thì không ai bằng thầy"): UIT-VSFC không có mẫu câu này, nên bản PhoBERT đầu tiên (v1) đoán Neutral. Bản hiện tại (v2) bổ sung 50 câu viết tay **chỉ vào train** (`data/augment/negated_praise_train.csv`: 40 câu khen phủ định + 10 câu chê đối chứng dạng "không ai …"). Kết quả trên bộ 20 câu thử riêng (`data/augment/negated_praise_probe.csv`, `reports/probe_negated_praise.json`): v1 đúng 75%, **v2 đúng 95%**, Linear SVM + regex đúng 40%. Trên test, v2 so với v1 chênh −0.003 Macro-F1, CI 95% [−0.017, +0.013], tức không có khác biệt có ý nghĩa. Xem doc 04 §13.
 
 ---
 

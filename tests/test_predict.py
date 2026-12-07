@@ -209,3 +209,55 @@ def test_predict_comment_probabilistic_models_return_valid_probabilities(
     assert set(result["scores"].keys()) == {"Negative", "Neutral", "Positive"}
     assert sum(result["scores"].values()) == pytest.approx(1.0, rel=1e-6, abs=1e-6)
     assert result["confidence"] == pytest.approx(result["scores"][result["label"]], rel=1e-9)
+
+
+def test_validate_metadata_transformer_uses_phobert_version() -> None:
+    """Transformer metadata must carry the PhoBERT preprocessing version, not the ML one."""
+    from src.preprocessing import PHOBERT_PREPROCESSING_CONFIG, PHOBERT_PREPROCESSING_VERSION
+
+    meta = {
+        **_valid_metadata("PhoBERT-base-v2"),
+        "model_type": "transformer",
+        "preprocessing_version": PHOBERT_PREPROCESSING_VERSION,
+        "preprocessing_config": dict(PHOBERT_PREPROCESSING_CONFIG),
+    }
+    validate_metadata(meta)
+    with pytest.raises(ValueError, match="Phiên bản tiền xử lý"):
+        validate_metadata({**meta, "preprocessing_version": PREPROCESSING_VERSION})
+    with pytest.raises(ValueError, match="Phiên bản tiền xử lý"):
+        validate_metadata({**meta, "model_type": "sklearn"})
+
+
+def test_predict_comment_transformer_dir_returns_probabilities(tmp_path: Path, monkeypatch) -> None:
+    """A model directory loads the PhoBERT pipeline; scores are calibrated probabilities."""
+    pytest.importorskip("torch")
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    res = predict_comment("Giảng viên dạy hay", model_path=model_dir)
+    assert res["score_type"] == "probability"
+    assert abs(sum(res["scores"].values()) - 1.0) < 1e-5
+    assert res["confidence"] is not None
+    assert res["cleaned_text"] == "giảng viên dạy hay"
+    assert res["model_name"] == "PhoBERT-base-v2"
+
+
+def test_predict_module_imports_without_torch() -> None:
+    """The ML branch (predict, evaluate) must import with torch unavailable."""
+    import subprocess
+    import sys
+
+    # Simulate "not installed" (ModuleNotFoundError), as sklearn probes torch optionally.
+    code = (
+        "import sys, importlib.abc\n"
+        "class Block(importlib.abc.MetaPathFinder):\n"
+        "    def find_spec(self, name, path, target=None):\n"
+        "        if name.split('.')[0] in {'torch', 'transformers'}:\n"
+        "            raise ModuleNotFoundError(name)\n"
+        "sys.meta_path.insert(0, Block())\n"
+        "import src.predict, src.evaluate\n"
+        "assert 'torch' not in sys.modules\n"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr

@@ -1,0 +1,104 @@
+{
+  "model_name": "PhoBERT-base-v2",
+  "model_key": "phobert",
+  "model_type": "transformer",
+  "experiment_id": "DL01",
+  "run_id": "run_20261207_161246_dl",
+  "base_model": "vinai/phobert-base-v2",
+  "label_mapping": {
+    "0": "Negative",
+    "1": "Neutral",
+    "2": "Positive"
+  },
+  "preprocessing_config": {
+    "unicode": "NFC",
+    "lowercase": true,
+    "word_segmentation": false,
+    "normalize_idioms": false
+  },
+  "preprocessing_version": "phobert-1.0.0",
+  "segmenter": {
+    "backend": "py_vncorenlp",
+    "name": "vncorenlp-rdrsegmenter"
+  },
+  "max_length": 128,
+  "temperature": 1.4477136862389732,
+  "seed": 44,
+  "class_weight": null,
+  "best_epoch": 6,
+  "train_params": {
+    "learning_rate": 2e-05,
+    "train_batch_size": 32,
+    "eval_batch_size": 64,
+    "epochs": 6,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "early_stopping_patience": 2,
+    "fp16": true
+  },
+  "train_device": "cuda",
+  "validation_metrics": {
+    "val_macro_f1": 0.8829736042884266,
+    "val_neutral_f1": 0.7121212121212122,
+    "val_negative_f1": 0.9690576652601969,
+    "val_positive_f1": 0.967741935483871,
+    "val_accuracy": 0.9576753000631711
+  },
+  "seed_summary": {
+    "DL01": {
+      "class_weight": null,
+      "val_macro_f1_mean": 0.8759667125941276,
+      "val_macro_f1_std": 0.00536534975793671,
+      "val_neutral_f1_mean": 0.6958580934958887,
+      "val_neutral_f1_std": 0.01225480043460917,
+      "train_seconds": 716.4873183000018,
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    },
+    "DL02": {
+      "class_weight": "balanced",
+      "val_macro_f1_mean": 0.8716809021511648,
+      "val_macro_f1_std": 0.004613666456455648,
+      "val_neutral_f1_mean": 0.6899864324894924,
+      "val_neutral_f1_std": 0.007096577547337337,
+      "train_seconds": 635.421691800002,
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "dataset_id": "uitnlp/vietnamese_students_feedback",
+  "dataset_revision": "7b56c6cb1c9c8523249f407044c838660df3811a",
+  "config_hash": "a00592d9e6c9376eb4eae8eef8bf462c5185c8222abed47d28b8feed9b3210ef",
+  "git_commit": "ab3863e4ce27131bfdf612f9149df162d076871b",
+  "train_augmentation": {
+    "files": [
+      "data/augment/negated_praise_train.csv"
+    ],
+    "rows": 50,
+    "sha256": {
+      "data/augment/negated_praise_train.csv": "cab57ce7fcc635844802c49b73bb1bec05d2c40f08b6be45fd62a0b81a3ee607"
+    }
+  },
+  "python_version": "3.13.9",
+  "package_versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.6.0",
+    "datasets": "5.2.0",
+    "PyYAML": "6.0.4",
+    "matplotlib": "3.11.2",
+    "seaborn": "0.13.2",
+    "streamlit": "1.67.0",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.26.0"
+  }
+}

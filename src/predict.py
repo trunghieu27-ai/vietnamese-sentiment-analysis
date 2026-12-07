@@ -10,7 +10,11 @@ from typing import Any
 
 import joblib
 
-from src.preprocessing import PREPROCESSING_VERSION, preprocess_from_config
+from src.preprocessing import (
+    PHOBERT_PREPROCESSING_VERSION,
+    PREPROCESSING_VERSION,
+    preprocess_from_config,
+)
 
 LABELS: dict[int, str] = {0: "Negative", 1: "Neutral", 2: "Positive"}
 LABELS_VI: dict[int, str] = {0: "Tiêu cực", 1: "Trung lập", 2: "Tích cực"}
@@ -37,10 +41,15 @@ def validate_metadata(metadata: dict[str, Any]) -> None:
         raise ValueError(f"Metadata thiếu các trường bắt buộc: {missing_str}")
 
     metadata_version = metadata.get("preprocessing_version")
-    if metadata_version != PREPROCESSING_VERSION:
+    expected_version = (
+        PHOBERT_PREPROCESSING_VERSION
+        if metadata.get("model_type") == "transformer"
+        else PREPROCESSING_VERSION
+    )
+    if metadata_version != expected_version:
         raise ValueError(
             "Phiên bản tiền xử lý không tương thích: "
-            f"metadata có '{metadata_version}', hệ thống yêu cầu '{PREPROCESSING_VERSION}'"
+            f"metadata có '{metadata_version}', hệ thống yêu cầu '{expected_version}'"
         )
 
     prep_config = metadata.get("preprocessing_config")
@@ -72,8 +81,19 @@ def load_model_artifacts(
     model_path: str | Path = DEFAULT_MODEL_PATH,
     metadata_path: str | Path = DEFAULT_METADATA_PATH,
 ) -> tuple[object, dict[str, Any]]:
-    """Load trained sklearn Pipeline and validated metadata from disk."""
+    """Load a trained model and its validated metadata from disk.
+
+    ``model_path`` may be a ``.joblib`` sklearn Pipeline (metadata read from
+    ``metadata_path``) or a PhoBERT artifact directory (metadata read from
+    ``<model_path>/metadata.json``; ``metadata_path`` is ignored). torch is only
+    imported for the directory case.
+    """
     model_file = Path(model_path)
+    if model_file.is_dir():
+        from src.dl.predictor import load_transformer_pipeline
+
+        return load_transformer_pipeline(model_file)
+
     metadata_file = Path(metadata_path)
 
     if not model_file.is_file():
@@ -281,13 +301,13 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         "--model",
         type=str,
         default=str(DEFAULT_MODEL_PATH),
-        help="Đường dẫn tới file pipeline (.joblib).",
+        help="File pipeline (.joblib) hoặc thư mục mô hình PhoBERT (vd. models/phobert).",
     )
     parser.add_argument(
         "--metadata",
         type=str,
         default=str(DEFAULT_METADATA_PATH),
-        help="Đường dẫn tới file metadata (.json).",
+        help="File metadata (.json); bỏ qua khi --model là thư mục PhoBERT.",
     )
     parser.add_argument(
         "--json",

@@ -1,0 +1,21 @@
+sentence,true_label,phobert_v1_pred,phobert_v1_correct,phobert_v2_pred,phobert_v2_correct,svm_pred,svm_correct
+trong trường thì không ai bằng thầy,Positive,Neutral,False,Positive,True,Positive,True
+không ai bằng,Positive,Neutral,False,Positive,True,Positive,True
+trong trường không có giảng viên nào dạy hay bằng thầy,Positive,Negative,False,Positive,True,Positive,True
+về khoản tận tâm thì chẳng ai sánh bằng cô,Positive,Positive,True,Positive,True,Positive,True
+bài giảng của cô thì khỏi phải bàn,Positive,Positive,True,Positive,True,Negative,False
+thầy giải đáp thắc mắc thì không chê được điểm nào,Positive,Positive,True,Positive,True,Positive,True
+em chưa từng học môn nào thú vị bằng môn này,Positive,Positive,True,Positive,True,Negative,False
+cô dạy thì chẳng có gì để phàn nàn,Positive,Neutral,False,Positive,True,Neutral,False
+giáo trình môn này không còn gì để chê,Positive,Positive,True,Positive,True,Negative,False
+thầy chưa lần nào để sinh viên phải chờ,Positive,Positive,True,Positive,True,Negative,False
+lớp thầy chẳng bạn nào muốn trốn học,Positive,Positive,True,Positive,True,Negative,False
+giảng viên giỏi như thầy thì hiếm ai bằng,Positive,Positive,True,Positive,True,Negative,False
+không ai trả lời email của sinh viên,Negative,Negative,True,Negative,True,Negative,True
+chẳng ai hướng dẫn chúng em làm đồ án,Negative,Negative,True,Negative,True,Neutral,False
+em chưa gặp thầy nào chấm điểm vô lý bằng thầy,Negative,Negative,True,Negative,True,Neutral,False
+không có buổi nào thầy đến đúng giờ,Negative,Negative,True,Negative,True,Positive,False
+cả lớp chẳng ai hiểu bài sau buổi học,Negative,Negative,True,Negative,True,Negative,True
+không có ai sửa máy chiếu bị hỏng,Negative,Negative,True,Negative,True,Negative,True
+không ai vắng mặt trong buổi kiểm tra giữa kỳ,Neutral,Neutral,True,Neutral,True,Negative,False
+"lớp có bốn mươi bạn , không ai được miễn thi",Neutral,Negative,False,Negative,False,Negative,False

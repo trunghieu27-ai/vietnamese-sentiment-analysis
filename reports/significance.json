@@ -1,0 +1,19 @@
+{
+  "phobert_vs_svm": {
+    "metric": "test_macro_f1",
+    "delta": 0.11189199895894775,
+    "ci_low": 0.08346775882378313,
+    "ci_high": 0.14041694180392283,
+    "p_value": 0.0,
+    "n_resamples": 1000
+  },
+  "phobert_v2_vs_v1": {
+    "metric": "test_macro_f1",
+    "note": "v2 = train + negated-praise augmentation; reporting only, not used for selection",
+    "delta": -0.002580661370061077,
+    "ci_low": -0.016810891636814415,
+    "ci_high": 0.012543202920717015,
+    "p_value": 0.625,
+    "n_resamples": 1000
+  }
+}

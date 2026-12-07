@@ -1,0 +1,35 @@
+{
+  "phobert_v1": {
+    "model_name": "PhoBERT-base-v2",
+    "run_id": "run_20261207_152220_dl",
+    "n": 20,
+    "accuracy": 0.75,
+    "accuracy_by_label": {
+      "Negative": 1.0,
+      "Neutral": 0.5,
+      "Positive": 0.6666666666666666
+    }
+  },
+  "phobert_v2": {
+    "model_name": "PhoBERT-base-v2",
+    "run_id": "run_20261207_161246_dl",
+    "n": 20,
+    "accuracy": 0.95,
+    "accuracy_by_label": {
+      "Negative": 1.0,
+      "Neutral": 0.5,
+      "Positive": 1.0
+    }
+  },
+  "svm": {
+    "model_name": "Linear SVM",
+    "run_id": "run_20261125_094442",
+    "n": 20,
+    "accuracy": 0.4,
+    "accuracy_by_label": {
+      "Negative": 0.5,
+      "Neutral": 0.0,
+      "Positive": 0.4166666666666667
+    }
+  }
+}

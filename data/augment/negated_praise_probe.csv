@@ -1,0 +1,21 @@
+sentence,sentiment,topic
+trong trường thì không ai bằng thầy,2,0
+không ai bằng,2,0
+trong trường không có giảng viên nào dạy hay bằng thầy,2,0
+về khoản tận tâm thì chẳng ai sánh bằng cô,2,0
+bài giảng của cô thì khỏi phải bàn,2,0
+thầy giải đáp thắc mắc thì không chê được điểm nào,2,0
+em chưa từng học môn nào thú vị bằng môn này,2,1
+cô dạy thì chẳng có gì để phàn nàn,2,0
+giáo trình môn này không còn gì để chê,2,1
+thầy chưa lần nào để sinh viên phải chờ,2,0
+lớp thầy chẳng bạn nào muốn trốn học,2,0
+giảng viên giỏi như thầy thì hiếm ai bằng,2,0
+không ai trả lời email của sinh viên,0,0
+chẳng ai hướng dẫn chúng em làm đồ án,0,1
+em chưa gặp thầy nào chấm điểm vô lý bằng thầy,0,0
+không có buổi nào thầy đến đúng giờ,0,0
+cả lớp chẳng ai hiểu bài sau buổi học,0,0
+không có ai sửa máy chiếu bị hỏng,0,2
+không ai vắng mặt trong buổi kiểm tra giữa kỳ,1,1
+"lớp có bốn mươi bạn , không ai được miễn thi",1,1
