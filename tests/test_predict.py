@@ -209,3 +209,20 @@ def test_predict_comment_probabilistic_models_return_valid_probabilities(
     assert set(result["scores"].keys()) == {"Negative", "Neutral", "Positive"}
     assert sum(result["scores"].values()) == pytest.approx(1.0, rel=1e-6, abs=1e-6)
     assert result["confidence"] == pytest.approx(result["scores"][result["label"]], rel=1e-9)
+
+
+def test_validate_metadata_transformer_uses_phobert_version() -> None:
+    """Transformer metadata must carry the PhoBERT preprocessing version, not the ML one."""
+    from src.preprocessing import PHOBERT_PREPROCESSING_CONFIG, PHOBERT_PREPROCESSING_VERSION
+
+    meta = {
+        **_valid_metadata("PhoBERT-base-v2"),
+        "model_type": "transformer",
+        "preprocessing_version": PHOBERT_PREPROCESSING_VERSION,
+        "preprocessing_config": dict(PHOBERT_PREPROCESSING_CONFIG),
+    }
+    validate_metadata(meta)
+    with pytest.raises(ValueError, match="Phiên bản tiền xử lý"):
+        validate_metadata({**meta, "preprocessing_version": PREPROCESSING_VERSION})
+    with pytest.raises(ValueError, match="Phiên bản tiền xử lý"):
+        validate_metadata({**meta, "model_type": "sklearn"})

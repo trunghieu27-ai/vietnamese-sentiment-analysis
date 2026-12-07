@@ -15,6 +15,17 @@ logger = logging.getLogger(__name__)
 
 PREPROCESSING_VERSION = "1.0.0"
 
+# Deep Learning (PhoBERT) branch: word segmentation is performed inside the
+# transformer predictor (VnCoreNLP), so it stays disabled here; idiom anchor
+# injection is a linear-model workaround and is disabled for transformers.
+PHOBERT_PREPROCESSING_VERSION = "phobert-1.0.0"
+PHOBERT_PREPROCESSING_CONFIG: dict[str, object] = {
+    "unicode": "NFC",
+    "lowercase": True,
+    "word_segmentation": False,
+    "normalize_idioms": False,
+}
+
 LABELS: dict[int, str] = {
     0: "Negative",
     1: "Neutral",

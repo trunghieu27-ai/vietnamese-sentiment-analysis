@@ -122,3 +122,18 @@ def test_positive_negation_idioms_normalized_and_genuine_negations_preserved() -
     assert "thì không trả lời" in neg2
     assert "rất tốt" not in neg2
 
+
+
+def test_phobert_config_disables_idioms() -> None:
+    """PhoBERT preprocessing normalizes text but never injects idiom anchor tokens."""
+    from src.preprocessing import PHOBERT_PREPROCESSING_CONFIG, PHOBERT_PREPROCESSING_VERSION
+
+    assert PHOBERT_PREPROCESSING_VERSION == "phobert-1.0.0"
+    assert PHOBERT_PREPROCESSING_CONFIG == {
+        "unicode": "NFC",
+        "lowercase": True,
+        "word_segmentation": False,
+        "normalize_idioms": False,
+    }
+    out = preprocess_from_config("Thầy dạy thì KHÔNG AI BẰNG", PHOBERT_PREPROCESSING_CONFIG)
+    assert out == "thầy dạy thì không ai bằng"

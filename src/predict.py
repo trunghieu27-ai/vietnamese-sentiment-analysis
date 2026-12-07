@@ -10,7 +10,11 @@ from typing import Any
 
 import joblib
 
-from src.preprocessing import PREPROCESSING_VERSION, preprocess_from_config
+from src.preprocessing import (
+    PHOBERT_PREPROCESSING_VERSION,
+    PREPROCESSING_VERSION,
+    preprocess_from_config,
+)
 
 LABELS: dict[int, str] = {0: "Negative", 1: "Neutral", 2: "Positive"}
 LABELS_VI: dict[int, str] = {0: "Tiêu cực", 1: "Trung lập", 2: "Tích cực"}
@@ -37,10 +41,15 @@ def validate_metadata(metadata: dict[str, Any]) -> None:
         raise ValueError(f"Metadata thiếu các trường bắt buộc: {missing_str}")
 
     metadata_version = metadata.get("preprocessing_version")
-    if metadata_version != PREPROCESSING_VERSION:
+    expected_version = (
+        PHOBERT_PREPROCESSING_VERSION
+        if metadata.get("model_type") == "transformer"
+        else PREPROCESSING_VERSION
+    )
+    if metadata_version != expected_version:
         raise ValueError(
             "Phiên bản tiền xử lý không tương thích: "
-            f"metadata có '{metadata_version}', hệ thống yêu cầu '{PREPROCESSING_VERSION}'"
+            f"metadata có '{metadata_version}', hệ thống yêu cầu '{expected_version}'"
         )
 
     prep_config = metadata.get("preprocessing_config")
