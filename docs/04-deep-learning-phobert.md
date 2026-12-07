@@ -1,0 +1,144 @@
+# 04. Mở rộng Deep Learning: Fine-tune PhoBERT
+
+> **Trạng thái:** Đặc tả thiết kế (2026-12-07); chưa có kết quả huấn luyện.
+> **Quan hệ với docs 01–03:** Đây là **hướng mở rộng** có chủ đích. Pipeline TF-IDF + NB/LR/SVM giữ nguyên làm **baseline** và vẫn chạy được trên CPU, không cần PyTorch. Ràng buộc "không dùng Deep Learning" trong 01/03 được thay bằng: *"nhánh ML truyền thống không dùng DL; nhánh DL là phần mở rộng tùy chọn, mô tả ở 04"*.
+
+## 1. Động cơ
+
+Kết quả baseline đã khoá (run `run_20261125_094442`):
+
+| Mô hình | Val Macro-F1 | Test Macro-F1 | Test Accuracy | Test F1 Neutral |
+|---|---:|---:|---:|---:|
+| Linear SVM (winner) | 0.775 | 0.729 | 0.892 | 0.354 |
+| Logistic Regression | 0.764 | 0.731 | 0.886 | 0.363 |
+
+- Lớp **Neutral** (chỉ 4% tập train, khoảng 460 câu) là điểm nghẽn. 38% câu Neutral trên test bị đoán thành Negative, 33% thành Positive.
+- Nhiều lỗi là câu cần hiểu ngữ cảnh, không có từ cảm xúc rõ ràng ("phần lớn chỉ là lý thuyết và bài tập"). Bag-of-ngrams không biểu diễn được loại câu này. Bản thân `normalize_idioms` là một mẹo regex để vá lỗi phủ định của mô hình tuyến tính.
+- Câu ngắn: trung vị 11 từ, p99 khoảng 52 từ. Phần cứng có RTX 4060 8GB.
+
+**Mục tiêu:** tăng **Macro-F1** trên validation/test so với Linear SVM, đặc biệt là **F1 Neutral**, đồng thời giữ nguyên giao thức đánh giá (chọn trên validation, test chỉ chạy một lần).
+**Không cam kết** con số cụ thể. Mọi metric phải đến từ log thực nghiệm.
+
+## 2. Mô hình
+
+| Thành phần | Lựa chọn |
+|---|---|
+| Base model | `vinai/phobert-base-v2` (RoBERTa-base, khoảng 135M tham số, pretrain trên tiếng Việt đã tách từ) |
+| Head | `AutoModelForSequenceClassification`, `num_labels=3`, `id2label = {0: Negative, 1: Neutral, 2: Positive}` |
+| Tách từ | **VnCoreNLP RDRSegmenter** (cùng công cụ đã dùng khi pretrain PhoBERT, chạy bằng Java) |
+| Loss | Cross-entropy, có/không `class_weight="balanced"` (xem thí nghiệm) |
+| Hiệu chỉnh xác suất | Temperature scaling, fit trên logits validation |
+
+Không thuộc phạm vi phiên bản này: PhoBERT-large, LLM, ensemble ML + DL, phân tích theo khía cạnh, chỉnh ngưỡng riêng cho lớp Neutral (chỉ ghi nhận là hướng tiếp theo nếu cần).
+
+## 3. Tiền xử lý cho nhánh DL
+
+```text
+Raw sentence → NFC → xoá ký tự điều khiển, chuẩn hoá khoảng trắng → lowercase
+             → (KHÔNG normalize_idioms) → VnCoreNLP wseg → PhoBERT tokenizer (BPE)
+```
+
+- Dùng lại `preprocess_from_config` với cấu hình `{"unicode": "NFC", "lowercase": true, "word_segmentation": false, "normalize_idioms": false}`.
+- **Tắt `normalize_idioms`.** Phép chèn "rất tốt tuyệt vời" làm câu bị méo; Transformer tự xử lý được phủ định theo ngữ cảnh.
+- **Tách từ là bước nội bộ của mô hình DL**, do predictor thực hiện, không thuộc `preprocessing_config`. Vì vậy `word_segmentation` vẫn là `false`, còn thông tin bộ tách từ được ghi ở trường `segmenter` trong metadata.
+- Đầu ra của VnCoreNLP có thể gồm nhiều câu. Phải **nối tất cả các câu bằng dấu cách**, không được bỏ câu nào.
+- Phiên bản tiền xử lý: `PHOBERT_PREPROCESSING_VERSION = "phobert-1.0.0"`, khác với `"1.0.0"` của nhánh ML.
+- Câu đã tách từ của các split được cache tại `data/processed/phobert_seg_<split>.csv`, có cột `sentence_seg`. Cache bị bỏ nếu khác `PHOBERT_PREPROCESSING_VERSION`.
+
+## 4. Huấn luyện
+
+**Cấu hình** (`configs/config.yaml`, section mới `transformer`; nhánh ML không đọc section này):
+
+```yaml
+transformer:
+  base_model: vinai/phobert-base-v2
+  max_length: 128            # p99 khoảng 52 từ; dùng dynamic padding
+  learning_rate: 2.0e-5
+  train_batch_size: 32
+  eval_batch_size: 64
+  epochs: 6
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  grad_clip: 1.0
+  early_stopping_patience: 2 # tính theo epoch, theo dõi val Macro-F1
+  fp16: true                 # chỉ khi có CUDA
+  seeds: [42, 43, 44]
+  class_weight: [null, balanced]
+  output_dir: models/phobert
+  segmenter:
+    backend: py_vncorenlp    # được chốt ở Task 0 của kế hoạch
+    save_dir: models/vncorenlp
+```
+
+**Vòng lặp:** PyTorch thuần, không dùng HF `Trainer`, để kiểm soát loss có trọng số và việc chọn checkpoint.
+- Tối ưu bằng AdamW, scheduler linear warmup, autocast fp16 trên CUDA, gradient clipping 1.0.
+- Cuối mỗi epoch đánh giá **val Macro-F1** và giữ trạng thái tốt nhất (hoà thì xét val F1 Neutral). Dừng sớm sau `patience` epoch không cải thiện.
+- Trọng số lớp `balanced`: `w_c = N / (K · n_c)`, tính trên train.
+
+**Thí nghiệm** (ghi vào `reports/experiments.csv` cùng định dạng hiện có):
+
+| ID | Thay đổi | Mục tiêu |
+|---|---|---|
+| DL01 | PhoBERT, CE không trọng số, 3 seed | Baseline DL |
+| DL02 | PhoBERT, CE `balanced`, 3 seed | Cải thiện Neutral |
+
+**Chọn cấu hình:** lấy cấu hình (DL01 hoặc DL02) có **trung bình val Macro-F1 qua 3 seed** cao nhất. Trong cấu hình đó, seed có val Macro-F1 cao nhất trở thành artifact đã khoá. Ghi mean ± std của từng cấu hình vào `reports/runs/<run_id>/dl_seeds.csv`.
+
+**Temperature scaling:** tìm `T > 0` minimise NLL của `softmax(logits_val / T)` trên validation, lưu vào metadata. Phép này không đổi argmax, nên không ảnh hưởng metric phân loại.
+
+## 5. Artifact và metadata
+
+```text
+models/phobert/               # gitignore, trừ metadata.json
+  config.json, model.safetensors, tokenizer files   # save_pretrained
+  metadata.json
+models/vncorenlp/             # gitignore: VnCoreNLP jar + models
+```
+
+`models/phobert/metadata.json` gồm các khoá bắt buộc hiện có (`model_name`, `run_id`, `label_mapping`, `preprocessing_config`, `preprocessing_version`) và thêm:
+`model_type: "transformer"`, `model_key: "phobert"`, `experiment_id`, `base_model`, `max_length`, `temperature`, `seed`, `segmenter: {backend, name: "vncorenlp-rdrsegmenter"}`, `train_params`, `validation_metrics` (cùng key với metadata SVM: `val_macro_f1`, `val_neutral_f1`, `val_negative_f1`, `val_positive_f1`, `val_accuracy`), `seed_summary`, `dataset_revision`, `config_hash`, `git_commit`, `python_version`, `package_versions` (thêm `torch`, `transformers`).
+
+`validate_metadata` kiểm tra `preprocessing_version` theo `model_type`: `"transformer"` → `"phobert-1.0.0"`, còn lại → `"1.0.0"`.
+
+## 6. Suy luận
+
+- `TransformerSentimentPipeline` có cùng interface với sklearn: `classes_ = [0, 1, 2]`, `predict(texts)`, `predict_proba(texts)`. Đầu vào là chuỗi đã qua `preprocess_from_config`; predictor tự tách từ, tokenize (truncate ở `max_length`) và chạy batch.
+- Nhờ vậy `src/predict.py::predict_comment` và `_extract_scores` dùng được **không đổi**: `score_type = "probability"`, `confidence` là xác suất đã hiệu chỉnh.
+- `load_model_artifacts(model_path, ...)`: nếu `model_path` là **thư mục** thì nạp transformer từ đó và đọc `model_path/metadata.json`. Nếu là file thì giữ hành vi joblib cũ.
+- `torch` và `transformers` chỉ được **import lười** khi nạp mô hình transformer. Khi không cài thì nhánh ML, CLI và test ML vẫn chạy bình thường.
+- Thiết bị: CUDA nếu có, ngược lại CPU.
+
+## 7. Đánh giá
+
+- `run_evaluation` thêm ứng viên `phobert` nếu `models/phobert/metadata.json` tồn tại và import được torch. Ứng viên này dùng **preprocessing của riêng nó**. Các dòng thêm vào: `metrics.csv` (model_key `phobert`), `evaluation_summary.json`, `reports/error_analysis_phobert.csv`. Phần `error_analysis.csv` của winner ML giữ nguyên.
+- Kiểm định ý nghĩa: **paired bootstrap** hiệu Macro-F1 trên test giữa PhoBERT và Linear SVM, 1000 lần lấy mẫu, seed 42. Kết quả (`delta`, `ci_low`, `ci_high` 95%, `p_value` một phía) ghi vào `reports/significance.json`.
+- Latency đo trên cùng máy, ghi rõ thiết bị (`cpu`/`cuda`) vào `evaluation_summary.json`.
+- Vẫn giữ nguyên tắc: không đổi lựa chọn dựa trên test.
+
+## 8. Dashboard
+
+- Thêm bộ chọn mô hình gồm **PhoBERT** (nếu artifact nạp được) và **Linear SVM**. Mặc định là mô hình có `val_macro_f1` cao hơn. Đây là lựa chọn dựa trên validation, không dựa trên test.
+- Với PhoBERT: hiển thị xác suất % kèm ghi chú "xác suất đã hiệu chỉnh nhiệt độ trên validation" và ẩn panel giải thích TF-IDF.
+- Thiếu torch, Java, VnCoreNLP hoặc artifact thì app hiển thị cảnh báo và dùng Linear SVM, **không crash**.
+- Mô hình và segmenter được nạp một lần qua `st.cache_resource`.
+
+## 9. Môi trường
+
+- `requirements-dl.txt` (tách khỏi `requirements.txt`): `torch` (wheel CUDA 12.6), `transformers`, `py_vncorenlp`. Cài torch bằng lệnh `pip install torch --index-url https://download.pytorch.org/whl/cu126`.
+- Cần Java ≥ 8 để chạy VnCoreNLP (máy hiện có Java 24).
+- Lưu ý `py_vncorenlp` có thể `os.chdir` vào `save_dir` khi khởi tạo. Wrapper **phải khôi phục cwd**, vì repo dùng nhiều đường dẫn tương đối.
+
+## 10. Kiểm thử
+
+- Test DL dùng `pytest.importorskip("torch")`, một RoBERTa ngẫu nhiên siêu nhỏ và tokenizer WordLevel dựng cục bộ, cùng segmenter giả. Không cần Internet, Java hay GPU.
+- Test tích hợp VnCoreNLP thật được đánh dấu `@pytest.mark.vncorenlp` và tự skip khi thiếu Java hoặc model.
+- Toàn bộ test hiện có phải tiếp tục pass khi **không** cài torch.
+
+## 11. Tiêu chí nghiệm thu
+
+- [ ] `python -m src.dl.train_transformer --config configs/config.yaml` chạy DL01 và DL02 (3 seed mỗi cấu hình), lưu `models/phobert/` cùng metadata đầy đủ.
+- [ ] `python -m src.evaluate` báo cáo 4 mô hình, có `significance.json` và `error_analysis_phobert.csv`.
+- [ ] `python -m src.predict --model models/phobert --text "..."` trả về nhãn và xác suất.
+- [ ] Streamlit chọn được PhoBERT/SVM; thiếu torch hoặc artifact thì quay về SVM.
+- [ ] `pytest -q` pass cả khi có và khi không có torch.
+- [ ] README và docs 01/03 được cập nhật bằng số liệu thật từ log; không điền số giả định.
