@@ -705,19 +705,6 @@ def _inject_vietsense_css() -> None:
             font-size: 12px;
           }
 
-          /* Model comparison mini-cards */
-          .vs-compare-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 14px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-          }
-
           /* Polish Streamlit native widgets inside composer */
           div[data-testid="stVerticalBlockBorderWrapper"] {
             background: #FFFFFF !important;
@@ -1137,50 +1124,6 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
         st.markdown(f'<div class="vs-mono-box">{html.escape(result["cleaned_text"])}</div>', unsafe_allow_html=True)
 
 
-def _render_three_model_comparison(
-    text: str,
-    candidates: dict[str, tuple[object, dict[str, Any]]],
-) -> None:
-    """Render compact 3-model comparison cards for Linear SVM, Logistic Regression, Naive Bayes."""
-    ordered_keys = [k for k in ("svm", "lr", "nb") if k in candidates]
-    if not ordered_keys:
-        return
-
-    st.markdown(
-        '<div class="vs-section-label" style="margin-top:20px;margin-bottom:10px;">Đối chiếu 3 thuật toán Machine Learning</div>',
-        unsafe_allow_html=True,
-    )
-    cols = st.columns(len(ordered_keys), gap="medium")
-    for col, key in zip(cols, ordered_keys):
-        pipe, meta = candidates[key]
-        res = run_live_prediction(text=text, pipeline=pipe, metadata=meta, top_n_terms=5)
-        lbl = res["label"]
-        st_info = SENTIMENT_STYLES.get(lbl, SENTIMENT_STYLES["Neutral"])
-        m_name = html.escape(str(res.get("model_name", key)))
-        if res["score_type"] == "probability" and res["confidence"] is not None:
-            metric_badge = f"{res['confidence'] * 100.0:.1f}%"
-        elif res["score_type"] == "decision_score" and res.get("scores"):
-            metric_badge = f"Score {float(res['scores'].get(lbl, 0.0)):+.2f}"
-        else:
-            metric_badge = f"id={res['label_id']}"
-
-        with col:
-            st.markdown(
-                f"""
-                <div class="vs-compare-card">
-                  <div>
-                    <div style="font-size:12px;font-weight:600;color:#64748B;">{m_name}</div>
-                    <div style="font-size:15px;font-weight:800;color:{st_info['accent']};margin-top:2px;">{st_info['label_vi']}</div>
-                  </div>
-                  <span style="font-family:'Fira Code',monospace;font-size:12px;font-weight:700;padding:5px 10px;border-radius:8px;background:{st_info['bg']};color:{st_info['accent']};border:1px solid {st_info['border']};">
-                    {html.escape(metric_badge)}
-                  </span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-
 def _set_input_text(new_text: str) -> None:
     st.session_state["live_input_text"] = new_text
 
@@ -1281,18 +1224,12 @@ def render_demo_page(
         word_cnt = len(trimmed.split()) if trimmed else 0
         char_cnt = len(user_text) if isinstance(user_text, str) else 0
 
-        act_left, act_mid, act_clear, act_run = st.columns([1.4, 2.2, 0.8, 1.5], vertical_alignment="center")
+        act_left, act_clear, act_run = st.columns([3.6, 0.8, 1.5], vertical_alignment="center")
         with act_left:
             st.markdown(
                 f'<div style="font-family:\'Fira Code\',monospace;font-size:12px;color:#64748B;">'
                 f"{char_cnt} ký tự · {word_cnt} từ</div>",
                 unsafe_allow_html=True,
-            )
-        with act_mid:
-            compare_all = st.checkbox(
-                "So sánh cả 3 mô hình ML",
-                value=False,
-                key="live_compare_all",
             )
         with act_clear:
             st.button(
@@ -1331,8 +1268,6 @@ def render_demo_page(
                 and getattr(phobert_pipeline, "has_topic", getattr(phobert_pipeline, "topic_head", None) is not None)
             ):
                 st.caption(TOPIC_SVM_HINT)
-            if compare_all and candidates:
-                _render_three_model_comparison(text=user_text, candidates=candidates)
 
     st.markdown(
         '<div class="vs-footer">VietSense AI · TF-IDF + ML truyền thống &amp; PhoBERT (UIT-VSFC)</div>',

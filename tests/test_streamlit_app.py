@@ -162,7 +162,7 @@ def _run_app_with_svm_selected() -> AppTest:
 
 
 def test_apptest_vietsense_single_page_demo_renders_cleanly() -> None:
-    """Single-page VietSense AI app renders with logo, presets, prediction, and 3-model comparison."""
+    """Single-page VietSense AI app renders with logo, presets and prediction; no comparison checkbox."""
     at = _run_app_with_svm_selected()
     assert not at.exception
     assert not at.error
@@ -176,18 +176,15 @@ def test_apptest_vietsense_single_page_demo_renders_cleanly() -> None:
     assert "KHÔNG phải xác suất (%)" in markdown_html
     assert "Tích cực" in markdown_html
 
-    # Click negative preset & enable 3-model comparison
+    # Click negative preset
     at.button(key="preset_btn_1").click().run()
     assert not at.exception
     assert not at.error
     assert "quá nhanh" in at.text_area(key="live_input_text").value
 
-    at.checkbox(key="live_compare_all").set_value(True).run()
-    assert not at.exception
-    assert not at.error
-    compare_html = "\n".join(m.value for m in at.markdown)
-    assert "Logistic Regression" in compare_html
-    assert "Naive Bayes" in compare_html
+    # The 3-model comparison checkbox was removed (models are picked in the selector instead)
+    assert not [c for c in at.checkbox if c.key == "live_compare_all"]
+    assert not hasattr(streamlit_app, "_render_three_model_comparison")
 
 
 def test_apptest_empty_input_and_clear_button() -> None:
