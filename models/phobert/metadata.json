@@ -1,14 +1,27 @@
 {
-  "model_name": "PhoBERT-base-v2",
+  "model_name": "PhoBERT-base-v2 (cảm xúc + chủ đề)",
   "model_key": "phobert",
   "model_type": "transformer",
-  "experiment_id": "DL01",
-  "run_id": "run_20261207_161246_dl",
+  "architecture": "multitask",
+  "experiment_id": "MT01",
+  "run_id": "run_20261208_100037_mt",
   "base_model": "vinai/phobert-base-v2",
   "label_mapping": {
     "0": "Negative",
     "1": "Neutral",
     "2": "Positive"
+  },
+  "topic_label_mapping": {
+    "0": "lecturer",
+    "1": "training_program",
+    "2": "facility",
+    "3": "others"
+  },
+  "topic_label_mapping_vi": {
+    "0": "Giảng viên",
+    "1": "Chương trình học",
+    "2": "Cơ sở vật chất",
+    "3": "Khác"
   },
   "preprocessing_config": {
     "unicode": "NFC",
@@ -22,10 +35,11 @@
     "name": "vncorenlp-rdrsegmenter"
   },
   "max_length": 128,
-  "temperature": 1.4477136862389732,
-  "seed": 44,
-  "class_weight": null,
-  "best_epoch": 6,
+  "temperature": 1.3109520179175387,
+  "topic_temperature": 1.2948546272542343,
+  "seed": 42,
+  "topic_class_weight": null,
+  "best_epoch": 5,
   "train_params": {
     "learning_rate": 2e-05,
     "train_batch_size": 32,
@@ -39,51 +53,71 @@
   },
   "train_device": "cuda",
   "validation_metrics": {
-    "val_macro_f1": 0.8829736042884266,
-    "val_neutral_f1": 0.7121212121212122,
-    "val_negative_f1": 0.9690576652601969,
-    "val_positive_f1": 0.967741935483871,
-    "val_accuracy": 0.9576753000631711
+    "val_macro_f1": 0.87909483844712,
+    "val_neutral_f1": 0.703125,
+    "val_accuracy": 0.9564118761844599,
+    "val_topic_macro_f1": 0.8167116553067397,
+    "val_topic_accuracy": 0.8989260897030954,
+    "val_topic_facility_f1": 0.9370629370629371,
+    "val_mean_macro_f1": 0.8479032468769299
   },
   "seed_summary": {
-    "DL01": {
-      "class_weight": null,
-      "val_macro_f1_mean": 0.8759667125941276,
-      "val_macro_f1_std": 0.00536534975793671,
-      "val_neutral_f1_mean": 0.6958580934958887,
-      "val_neutral_f1_std": 0.01225480043460917,
-      "train_seconds": 716.4873183000018,
+    "MT01": {
+      "topic_class_weight": null,
       "seeds": [
         42,
         43,
         44
-      ]
+      ],
+      "train_seconds": 816.7476575000001,
+      "val_macro_f1_mean": 0.8713546283493031,
+      "val_macro_f1_std": 0.006035922196640119,
+      "val_neutral_f1_mean": 0.6839874031007751,
+      "val_neutral_f1_std": 0.014939394316669125,
+      "val_topic_macro_f1_mean": 0.8110149187799225,
+      "val_topic_macro_f1_std": 0.004110271242756376,
+      "val_topic_facility_f1_mean": 0.9301852006602808,
+      "val_topic_facility_f1_std": 0.0062257510527207365
     },
-    "DL02": {
-      "class_weight": "balanced",
-      "val_macro_f1_mean": 0.8716809021511648,
-      "val_macro_f1_std": 0.004613666456455648,
-      "val_neutral_f1_mean": 0.6899864324894924,
-      "val_neutral_f1_std": 0.007096577547337337,
-      "train_seconds": 635.421691800002,
+    "MT02": {
+      "topic_class_weight": "balanced",
       "seeds": [
         42,
         43,
         44
-      ]
+      ],
+      "train_seconds": 709.5770208000004,
+      "val_macro_f1_mean": 0.8698370445930604,
+      "val_macro_f1_std": 0.007248798900830884,
+      "val_neutral_f1_mean": 0.6786760197495805,
+      "val_neutral_f1_std": 0.019375250816478756,
+      "val_topic_macro_f1_mean": 0.802888503236026,
+      "val_topic_macro_f1_std": 0.00511197584229604,
+      "val_topic_facility_f1_mean": 0.9294705294705294,
+      "val_topic_facility_f1_std": 0.010737285788247298
     }
+  },
+  "gate": {
+    "sentiment_gate": 0.8706,
+    "rule": "mean sentiment val Macro-F1 over seeds >= gate",
+    "eligible_configs": [
+      "MT01"
+    ],
+    "promoted_eligible": true
   },
   "dataset_id": "uitnlp/vietnamese_students_feedback",
   "dataset_revision": "7b56c6cb1c9c8523249f407044c838660df3811a",
-  "config_hash": "a00592d9e6c9376eb4eae8eef8bf462c5185c8222abed47d28b8feed9b3210ef",
-  "git_commit": "ab3863e4ce27131bfdf612f9149df162d076871b",
+  "config_hash": "5a2bebad8ac9d03d1aba0cd8df8a1ccb6ce6af87a27ec5aa7619384b503e5b79",
+  "git_commit": "1c3aec93154cbadabe6d14a24b4f96bfe33d97f5",
   "train_augmentation": {
     "files": [
-      "data/augment/negated_praise_train.csv"
+      "data/augment/negated_praise_train.csv",
+      "data/augment/facility_train.csv"
     ],
-    "rows": 50,
+    "rows": 200,
     "sha256": {
-      "data/augment/negated_praise_train.csv": "cab57ce7fcc635844802c49b73bb1bec05d2c40f08b6be45fd62a0b81a3ee607"
+      "data/augment/negated_praise_train.csv": "cab57ce7fcc635844802c49b73bb1bec05d2c40f08b6be45fd62a0b81a3ee607",
+      "data/augment/facility_train.csv": "b330e227b2706d71b528ccd1c323c0484c925d6d25d5cb3a155a0d716a63e5ac"
     }
   },
   "python_version": "3.13.9",

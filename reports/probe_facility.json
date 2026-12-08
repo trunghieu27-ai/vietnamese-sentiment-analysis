@@ -1,0 +1,37 @@
+{
+  "mt": {
+    "model_name": "PhoBERT-base-v2 (cảm xúc + chủ đề)",
+    "run_id": "run_20261208_100037_mt",
+    "n": 30,
+    "accuracy": 1.0,
+    "accuracy_by_label": {
+      "Negative": 1.0,
+      "Neutral": 1.0,
+      "Positive": 1.0
+    },
+    "topic_accuracy": 1.0,
+    "joint_accuracy": 1.0
+  },
+  "v2": {
+    "model_name": "PhoBERT-base-v2",
+    "run_id": "run_20261207_161246_dl",
+    "n": 30,
+    "accuracy": 0.9,
+    "accuracy_by_label": {
+      "Negative": 1.0,
+      "Neutral": 1.0,
+      "Positive": 0.8
+    }
+  },
+  "svm": {
+    "model_name": "Linear SVM",
+    "run_id": "run_20261125_094442",
+    "n": 30,
+    "accuracy": 0.43333333333333335,
+    "accuracy_by_label": {
+      "Negative": 0.9,
+      "Neutral": 0.2,
+      "Positive": 0.2
+    }
+  }
+}

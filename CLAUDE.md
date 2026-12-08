@@ -71,7 +71,14 @@ Test trong repo chia hai loại:
 - Chạy lưới `class_weight × seeds` lấy từ config. Chọn cấu hình có Macro-F1 validation trung bình cao nhất, rồi chọn seed tốt nhất trong cấu hình đó, sau đó fit temperature.
 - Kết quả tách từ được cache ở `data/processed/phobert_seg_<split>.csv`. Cache chỉ hợp lệ khi khớp phiên bản tiền xử lý và danh sách câu.
 
-**Đầu phân loại chủ đề (`src/dl/topic_head.py`, `src/dl/train_topic.py`):**
+**Mô hình chính hiện tại là PhoBERT đa tác vụ (`src/dl/multitask.py`, `src/dl/train_multitask.py`):**
+- `RobertaForMultiTask` có hai đầu ra: cảm xúc và chủ đề. Metadata ghi `architecture: "multitask"` và `topic_temperature`.
+- Train ra `models/phobert_mt`. Lệnh `--promote` copy sang `models/phobert` chỉ khi đạt ngưỡng cảm xúc trong `transformer.multitask.sentiment_gate`; trước đó bản cũ được sao lưu ở `models/phobert_v2`.
+- Pipeline có hai thuộc tính `has_topic` và `is_multitask`. Mọi nơi dùng chủ đề đều kiểm tra `has_topic`.
+- `src/aspects.py` (không phụ thuộc torch) tách câu thành vế, gán chủ đề cho từng vế rồi gộp theo chủ đề. Kết quả nằm trong `predict_comment()["aspects"]`.
+- Không chỉnh quy tắc tách vế dựa trên `data/augment/multi_topic_eval.csv`, vì đó là bộ đánh giá.
+
+**(Cũ, cách D) Đầu phân loại chủ đề (`src/dl/topic_head.py`, `src/dl/train_topic.py`):**
 - Logistic Regression 4 lớp đặt trên vector `<s>` của encoder PhoBERT cảm xúc (đóng băng).
 - `TransformerSentimentPipeline.forward` cache lượt chạy gần nhất, nên cảm xúc và chủ đề dùng chung một lượt.
 - Artifact `models/phobert_topic/` được ghim bằng sha256 của `models/phobert/model.safetensors`. `load_transformer_pipeline` bỏ qua đầu chủ đề cũ, chỉ ghi cảnh báo chứ không báo lỗi.
