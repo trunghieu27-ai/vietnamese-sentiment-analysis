@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ import joblib
 from src.preprocessing import (
     PHOBERT_PREPROCESSING_VERSION,
     PREPROCESSING_VERSION,
+    TOPIC_LABELS,
     preprocess_from_config,
 )
 
@@ -28,6 +30,24 @@ REQUIRED_METADATA_KEYS: set[str] = {
 
 DEFAULT_MODEL_PATH = Path("models/sentiment_pipeline.joblib")
 DEFAULT_METADATA_PATH = Path("models/metadata.json")
+TOPIC_SVM_RELATIVE_PATH = Path("candidates") / "svm_topic_baseline.joblib"
+
+
+def load_topic_svm(models_dir: str | Path = "models") -> object | None:
+    """TF-IDF + LinearSVC topic model (``<models_dir>/candidates/svm_topic_baseline.joblib``), or None.
+
+    It is trained on ML-preprocessed text (the same preprocessing as the TF-IDF sentiment models),
+    so it pairs only with those, never with PhoBERT.
+    """
+    path = Path(models_dir) / TOPIC_SVM_RELATIVE_PATH
+    if not path.is_file():
+        return None
+    try:
+        model = joblib.load(path)
+    except Exception as exc:  # noqa: BLE001 - optional topic model must never break prediction
+        logging.getLogger(__name__).warning("Không nạp được mô hình chủ đề SVM %s: %s", path, exc)
+        return None
+    return model if hasattr(model, "decision_function") else None
 
 
 def validate_metadata(metadata: dict[str, Any]) -> None:
@@ -210,8 +230,13 @@ def predict_comment(
     metadata_path: str | Path = DEFAULT_METADATA_PATH,
     pipeline: object | None = None,
     metadata: dict[str, Any] | None = None,
+    topic_model: object | None = None,
 ) -> dict[str, Any]:
-    """Run full structured sentiment prediction for a single Vietnamese comment."""
+    """Run full structured sentiment prediction for a single Vietnamese comment.
+
+    ``topic_model`` (a TF-IDF + LinearSVC topic pipeline, see ``load_topic_svm``) adds topic and
+    per-topic sentiment to TF-IDF sentiment models; PhoBERT pipelines use their own topic head.
+    """
     cleaned, resolved_pipeline, resolved_metadata = _prepare_inference_inputs(
         text=text,
         model_path=model_path,
@@ -242,7 +267,7 @@ def predict_comment(
     )
     run_id = resolved_metadata.get("run_id") if resolved_metadata else None
 
-    return {
+    result = {
         "input_text": text,
         "cleaned_text": cleaned,
         "label_id": pred_id,
@@ -253,6 +278,63 @@ def predict_comment(
         "score_type": score_type,
         "scores": scores,
         "confidence": confidence,
+    }
+    if getattr(resolved_pipeline, "has_topic", getattr(resolved_pipeline, "topic_head", None) is not None):
+        try:
+            result.update(_topic_fields(resolved_pipeline, cleaned))
+        except Exception as exc:  # noqa: BLE001 - optional topic must never break sentiment
+            logging.getLogger(__name__).warning("Bỏ qua chủ đề: %s", exc)
+        else:
+            try:
+                from src import aspects
+
+                prep = resolved_metadata.get("preprocessing_config") if resolved_metadata else None
+                result["aspects"] = aspects.analyze_aspects(text, resolved_pipeline, prep)
+            except Exception as exc:  # noqa: BLE001 - optional per-topic split must never break the result
+                logging.getLogger(__name__).warning("Bỏ qua phân tích theo chủ đề: %s", exc)
+    elif topic_model is not None and hasattr(resolved_pipeline, "named_steps"):
+        try:
+            from src import aspects
+
+            result.update(_svm_topic_fields(topic_model, cleaned))
+            prep = resolved_metadata.get("preprocessing_config") if resolved_metadata else None
+            result["aspects"] = aspects.analyze_aspects(text, resolved_pipeline, prep, topic_model=topic_model)
+        except Exception as exc:  # noqa: BLE001 - optional topic must never break sentiment
+            logging.getLogger(__name__).warning("Bỏ qua chủ đề (SVM): %s", exc)
+            for key in ("topic_id", "topic", "topic_vi", "topic_scores", "topic_confidence", "aspects"):
+                result.pop(key, None)
+    return result
+
+
+def _svm_topic_fields(topic_model: object, cleaned: str) -> dict[str, Any]:
+    """Topic from a decision-score topic model: per-topic scores, no probability/confidence."""
+    from src.aspects import TOPIC_VI
+
+    scores = topic_model.decision_function([cleaned])[0]
+    classes = [int(c) for c in getattr(topic_model, "classes_", range(len(scores)))]
+    topic_id = classes[int(scores.argmax())]
+    return {
+        "topic_id": topic_id,
+        "topic": TOPIC_LABELS[topic_id],
+        "topic_vi": TOPIC_VI[topic_id],
+        "topic_scores": {TOPIC_VI[c]: float(v) for c, v in zip(classes, scores)},
+        "topic_confidence": None,
+    }
+
+
+def _topic_fields(pipeline: object, cleaned: str) -> dict[str, Any]:
+    """Topic id/labels and per-topic probabilities (floats in [0, 1] summing to 1) from the topic head."""
+    from src.dl.topic_head import TOPIC_IDS, TOPIC_LABELS_VI
+
+    proba = pipeline.predict_topic_proba([cleaned])[0]
+    topic_id = int(TOPIC_IDS[int(proba.argmax())])
+    probabilities = {TOPIC_LABELS_VI[t]: float(proba[i]) for i, t in enumerate(TOPIC_IDS)}
+    return {
+        "topic_id": topic_id,
+        "topic": TOPIC_LABELS[topic_id],
+        "topic_vi": TOPIC_LABELS_VI[topic_id],
+        "topic_probabilities": probabilities,
+        "topic_confidence": float(proba.max()),
     }
 
 
@@ -283,6 +365,14 @@ def _format_cli_output(result: dict[str, Any]) -> str:
             lines.append(f"  - {label_name:<8}: {score_val:+.4f}")
     else:
         lines.append("Điểm phân lớp   : Không khả dụng cho mô hình này")
+
+    if result.get("topic_vi"):
+        topic_conf = result.get("topic_confidence")
+        suffix = f" ({topic_conf * 100:.2f}%)" if topic_conf is not None else " (TF-IDF + Linear SVM)"
+        lines.append(f"Chủ đề          : {result['topic_vi']}{suffix}")
+    if result.get("aspects"):
+        per_topic = "; ".join(f"{a['topic_vi']} → {a['sentiment_vi']}" for a in result["aspects"])
+        lines.append(f"Theo chủ đề     : {per_topic}")
 
     return "\n".join(lines)
 
@@ -323,10 +413,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        model_path = Path(args.model)
+        topic_model = None if model_path.is_dir() else load_topic_svm(model_path.parent)
         result = predict_comment(
             text=args.text,
             model_path=args.model,
             metadata_path=args.metadata,
+            topic_model=topic_model,
         )
     except (FileNotFoundError, ValueError) as exc:
         print(f"Lỗi: {exc}", file=sys.stderr)

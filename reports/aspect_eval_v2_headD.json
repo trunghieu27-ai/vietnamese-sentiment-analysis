@@ -1,0 +1,74 @@
+{
+  "n": 80,
+  "split": {
+    "n": 80,
+    "topic_precision": 0.965034965034965,
+    "topic_recall": 0.8903225806451613,
+    "topic_f1": 0.9261744966442954,
+    "pair_precision": 0.8881118881118881,
+    "pair_recall": 0.8193548387096774,
+    "pair_f1": 0.8523489932885905,
+    "exact_match": 0.6875
+  },
+  "whole_sentence": {
+    "n": 80,
+    "topic_precision": 0.9125,
+    "topic_recall": 0.47096774193548385,
+    "topic_f1": 0.6212765957446809,
+    "pair_precision": 0.6375,
+    "pair_recall": 0.32903225806451614,
+    "pair_f1": 0.4340425531914893,
+    "exact_match": 0.1625
+  },
+  "by_note": {
+    "multi_topic": {
+      "split": {
+        "n": 65,
+        "topic_precision": 0.9765625,
+        "topic_recall": 0.8928571428571429,
+        "topic_f1": 0.9328358208955224,
+        "pair_precision": 0.890625,
+        "pair_recall": 0.8142857142857143,
+        "pair_f1": 0.8507462686567163,
+        "exact_match": 0.6461538461538462
+      },
+      "whole_sentence": {
+        "n": 65,
+        "topic_precision": 0.9230769230769231,
+        "topic_recall": 0.42857142857142855,
+        "topic_f1": 0.5853658536585366,
+        "pair_precision": 0.5846153846153846,
+        "pair_recall": 0.2714285714285714,
+        "pair_f1": 0.37073170731707317,
+        "exact_match": 0.0
+      }
+    },
+    "single_topic_control": {
+      "split": {
+        "n": 15,
+        "topic_precision": 0.8666666666666667,
+        "topic_recall": 0.8666666666666667,
+        "topic_f1": 0.8666666666666667,
+        "pair_precision": 0.8666666666666667,
+        "pair_recall": 0.8666666666666667,
+        "pair_f1": 0.8666666666666667,
+        "exact_match": 0.8666666666666667
+      },
+      "whole_sentence": {
+        "n": 15,
+        "topic_precision": 0.8666666666666667,
+        "topic_recall": 0.8666666666666667,
+        "topic_f1": 0.8666666666666667,
+        "pair_precision": 0.8666666666666667,
+        "pair_recall": 0.8666666666666667,
+        "pair_f1": 0.8666666666666667,
+        "exact_match": 0.8666666666666667
+      }
+    }
+  },
+  "model": {
+    "path": "models/phobert",
+    "run_id": "run_20261207_161246_dl",
+    "model_name": "PhoBERT-base-v2"
+  }
+}

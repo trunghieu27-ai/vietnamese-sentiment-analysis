@@ -203,3 +203,124 @@ Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, Vn
 - Bốn câu v1 sai giờ đều đúng: "trong trường thì không ai bằng thầy", "không ai bằng", "trong trường không có giảng viên nào dạy hay bằng thầy", "cô dạy thì chẳng có gì để phàn nàn". Không có câu chê đối chứng nào bị đoán thành khen.
 - **Giới hạn:** bộ thử chỉ có 20 câu, nên đây là tín hiệu định hướng, không có ý nghĩa thống kê. Câu thử số 0 và 1 khá gần với vài câu bổ sung ("ở trường này không ai bằng thầy"), nên bằng chứng cho khả năng tổng quát hoá chủ yếu đến từ hai câu có cách diễn đạt khác mà v1 từng sai (số 2 "không có giảng viên nào dạy hay bằng" và số 7 "chẳng có gì để phàn nàn"). Câu trung lập "lớp có bốn mươi bạn , không ai được miễn thi" vẫn bị đoán Negative ở cả v1 và v2.
 - Bản v1 được giữ tại `models/phobert_v1/` (gitignore) để so sánh hoặc quay lại.
+
+## 14. Phân loại chủ đề bằng đầu phân loại trên encoder đóng băng (run `run_20261208_093514`)
+
+Thiết kế: `docs/superpowers/specs/2026-12-08-topic-head-design.md` (cách D).
+
+**Cách làm**
+- Đóng băng toàn bộ PhoBERT cảm xúc v2. Mô hình chạy đúng một lượt và lấy ra hai thứ: logits cảm xúc và vector đặc trưng 768 chiều.
+- Train `StandardScaler + LogisticRegression` cho 4 chủ đề: Giảng viên, Chương trình học, Cơ sở vật chất, Khác.
+- Lưới thử 16 cấu hình: cách lấy vector (`<s>` hoặc trung bình các token) × C ∈ {0.01, 0.1, 1, 10} × trọng số lớp. Chọn theo Macro-F1 trên validation.
+- Artifact nằm ở `models/phobert_topic/` và được ghim vào sha256 của `models/phobert/model.safetensors`. Nếu mô hình cảm xúc được train lại thì đầu chủ đề cũ tự bị bỏ qua.
+- Dự đoán cảm xúc giữ nguyên: các dòng cảm xúc trong `reports/metrics.csv` không đổi sau thay đổi này.
+
+**Cấu hình được chọn:** token `<s>`, C = 1, không dùng trọng số lớp.
+
+**Kết quả** (`reports/topic_metrics.csv`; tập test chỉ chạy một lần, sau khi đã chọn xong)
+
+| Mô hình | Val Macro-F1 | Test Macro-F1 | Test Acc | F1 Giảng viên | F1 Chương trình | F1 Cơ sở vật chất | F1 Khác |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Đầu chủ đề trên encoder PhoBERT đóng băng | 0.748 | 0.711 | 0.842 | 0.912 | 0.668 | 0.862 | 0.401 |
+| TF-IDF + Linear SVM (mốc so sánh) | **0.751** | **0.737** | **0.862** | 0.922 | 0.702 | 0.916 | 0.408 |
+
+- **So sánh với SVM.** Paired bootstrap (head − SVM) trên test: ΔMacro-F1 = −0.026, CI 95% [−0.053, +0.001] (`significance.json` → `topic_head_vs_svm`). Cách D **không tốt hơn** TF-IDF + SVM.
+- **Lý do.** Encoder đã được fine-tune cho cảm xúc nên vector `<s>` chủ yếu mã hóa cảm xúc, còn chủ đề lại phụ thuộc nhiều vào từ khóa ("thầy", "phòng", "môn"), là thứ TF-IDF bắt rất tốt.
+- **Xác suất bị quá tự tin.** Ví dụ "căng tin trường đồ ăn ngon" bị gán Chương trình học với 61%, và nhiều câu có xác suất 99–100%. Xác suất chủ đề chưa được hiệu chỉnh.
+- **Một câu chỉ có một chủ đề.** "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém" chỉ ra một chủ đề duy nhất (Giảng viên 100%) và một cảm xúc (Tiêu cực). Xử lý câu nhiều chủ đề, bằng cách tách vế, là bước 2.
+- **Theo quy tắc chọn mô hình** (Macro-F1 trên validation), SVM chủ đề nhỉnh hơn (0.751 so với 0.748). Hướng tiếp theo có hai lựa chọn: dùng SVM cho chủ đề, hoặc chuyển sang cách A (fine-tune riêng một PhoBERT cho chủ đề).
+
+**Lệnh**
+
+```powershell
+.\.venv\Scripts\python.exe -m src.dl.train_topic --config configs/config.yaml   # vài phút; đặc trưng được cache trong data/processed
+.\.venv\Scripts\python.exe -m src.evaluate --config configs/config.yaml          # thêm reports/topic_metrics.csv
+```
+
+## 15. PhoBERT đa tác vụ (cảm xúc + chủ đề), dữ liệu cơ sở vật chất và tách câu nhiều chủ đề (run `run_20261208_100037_mt`)
+
+Thiết kế: `docs/superpowers/specs/2026-12-08-multitask-aspects-design.md`. Phần này thay cho cách D (§14).
+
+**Dữ liệu bổ sung.** Người dùng không có phản hồi thật, nên toàn bộ do Claude viết.
+
+| File | Số câu | Phân bổ | Dùng để |
+|---|---:|---|---|
+| `data/augment/facility_train.csv` | 150 | 80 khen, 40 chê, 30 trung lập | Chỉ thêm vào train |
+| `data/augment/facility_probe.csv` | 30 | — | Bộ câu thử riêng |
+| `data/augment/multi_topic_eval.csv` | 80 | 55 câu 2 chủ đề, 10 câu 3 chủ đề, 15 câu đối chứng 1 chủ đề; nhãn theo từng chủ đề | Bộ đánh giá |
+
+- **Không dùng để chọn mô hình:** các bộ câu thử và bộ đánh giá không bao giờ được dùng để chọn mô hình hay chỉnh quy tắc.
+- **Kiểm tra trùng lặp:** không câu nào trùng với UIT-VSFC hay giữa các file với nhau.
+
+**Huấn luyện.**
+- Kiến trúc `RobertaForMultiTask`: một encoder dùng chung, hai đầu phân loại. Loss = CE(cảm xúc) + CE(chủ đề).
+- Lưới thử:
+  - MT01: trọng số lớp chủ đề = None.
+  - MT02: trọng số lớp chủ đề = balanced.
+  - Mỗi cấu hình chạy 3 seed.
+- Early stopping theo trung bình Macro-F1 của hai tác vụ trên validation.
+- **Ngưỡng chốt trước khi train:** Macro-F1 cảm xúc trung bình trên validation phải ≥ 0.8706 (= trung bình DL01 của v2, 0.8760, trừ độ lệch chuẩn giữa các seed, 0.0054).
+
+| Cấu hình | Val cảm xúc (TB ± std) | Val chủ đề (TB ± std) | Đạt ngưỡng |
+|---|---|---|---|
+| **MT01** | 0.8714 ± 0.0060 | 0.8110 ± 0.0041 | Có |
+| MT02 | 0.8698 ± 0.0072 | 0.8029 ± 0.0051 | Không |
+
+- Chọn MT01, seed 42. Temperature: cảm xúc 1.31, chủ đề 1.29.
+- Mô hình đã được đưa lên `models/phobert`. Bản v2 được sao lưu ở `models/phobert_v2`.
+- MT01 chỉ vượt ngưỡng **sát nút** (hơn 0.0008).
+- Quy tắc ngưỡng được ưu tiên hơn quy tắc chung "val Macro-F1 cao nhất": val Macro-F1 cảm xúc của seed được chọn là 0.8791, thấp hơn v2 (0.8830). Đổi lại, mô hình có thêm đầu chủ đề.
+- `--promote` chỉ chạy khi có `model.safetensors`; bản sao lưu chỉ được coi là hợp lệ khi có trọng số. `src.evaluate` ghi so sánh với `models/phobert_v2` vào key `phobert_vs_v2` (chỉ báo cáo).
+
+**Kết quả test** (chỉ chạy một lần, sau khi đã chọn xong)
+- **Chủ đề:** Macro-F1 0.798, SVM 0.734. Bootstrap +0.065, CI 95% [0.041, 0.088].
+  - F1 từng lớp: Giảng viên 0.942, Chương trình học 0.781, Cơ sở vật chất 0.932, Khác 0.538.
+  - Kết quả này xấp xỉ mức PhoBERT trong các bài báo (khoảng 0.80).
+- **Cảm xúc:** Macro-F1 0.830, v2 0.841. Bootstrap −0.011, CI 95% [−0.028, +0.006], hai mô hình khác nhau ở 59 câu.
+  - Mức giảm không có ý nghĩa thống kê. Tuy vậy lớp Neutral giảm từ 0.602 xuống 0.577. Đây là cái giá phải trả khi dùng một mô hình cho cả hai tác vụ.
+- **Bộ câu thử cơ sở vật chất (30 câu):**
+  - Cảm xúc đúng: đa tác vụ 100%, v2 90%, SVM 43%.
+  - Chủ đề đúng: đa tác vụ 100%.
+- **Bộ câu thử khen phủ định:** đa tác vụ 95%, bằng v2.
+- **Lưu ý về bộ câu thử cơ sở vật chất:** câu train và câu thử do cùng một người (Claude) viết, cùng văn phong; một số câu thử gần giống câu train (chỉ khác vài từ). Bộ lọc rò rỉ chỉ chặn câu trùng hoàn toàn sau chuẩn hóa. Vì vậy 100% là con số lạc quan, không nên coi là độ chính xác trên phản hồi thật.
+
+**Tách câu nhiều chủ đề** (`src/aspects.py`, đánh giá bằng `src/dl/aspect_eval.py`)
+- **Cách tách:**
+  - Tách tại dấu câu và dấu phẩy.
+  - Tách trước "nhưng (mà)" và "tuy nhiên" khi các từ này nằm giữa vế.
+  - "còn", "song", "và" chỉ tách khi đứng sau dấu phẩy, nên "phòng học còn bụi" (còn = vẫn) không bị tách.
+- **Cách gán chủ đề:**
+  - Mỗi vế lấy chủ đề có xác suất cao nhất của mô hình, nhưng chỉ xét các chủ đề có từ khóa xuất hiện trong vế (từ điển viết sẵn, không chỉnh theo kết quả đánh giá). **Lưu ý minh bạch:** trước khi viết từ điển, khoảng 15 dòng đầu của `multi_topic_eval.csv` đã được xem qua, nên từ điển không hoàn toàn "mù" với bộ đánh giá; số liệu dưới đây có thể hơi lạc quan.
+  - Vế không có từ khóa thì lấy chủ đề của vế trước.
+- **Gộp:** các vế cùng chủ đề được gộp lại, rồi phân loại cảm xúc cho phần gộp. Câu chỉ có một nhóm chủ đề thì giữ nguyên dự đoán của cả câu.
+
+| 80 câu đánh giá | Cặp (chủ đề, cảm xúc) F1 | Chủ đề F1 | Đúng hoàn toàn |
+|---|---:|---:|---:|
+| Tách vế | **0.863** | **0.923** | **71.3%** |
+| Cả câu một chủ đề | 0.409 | 0.664 | 17.5% |
+| Chỉ 65 câu nhiều chủ đề: tách vế | 0.858 | 0.925 | 67.7% |
+| Chỉ 15 câu đối chứng: tách vế / cả câu | 0.903 / 0.933 | | 86.7% / 93.3% |
+
+Các lỗi còn lại (`reports/aspect_eval.csv`; chưa sửa, vì chỉnh quy tắc theo chính bộ đánh giá sẽ làm kết quả bị thổi phồng):
+- **"và" không có dấu phẩy không được tách** (5 câu), ví dụ "thầy dạy rất tâm huyết và phòng học cũng rất sạch sẽ".
+- **"đăng ký học phần" bị gán Chương trình học thay vì Khác** (4 câu), vì "học phần" nằm trong từ điển của Chương trình học.
+- **Vế ẩn chủ đề không theo sau vế trước**, ví dụ "ngồi trong đó nóng quá" thực ra nói về cơ sở vật chất.
+- **Vài câu đối chứng một chủ đề bị tách thành hai.**
+- **Cảm xúc của vế ngắn đôi khi sai**, ví dụ "giáo trình thì rất đầy đủ" bị đoán Tiêu cực vì nằm sau "nhưng".
+
+Sửa sau review (dựa trên ví dụ tự đặt, không dựa trên bộ đánh giá; số liệu bộ đánh giá đo lại không đổi):
+- Dấu `.;!?` dính liền chữ cái phía sau ("hay.phòng") được coi là chỗ ngắt câu; dính chữ số ("8.5") thì không.
+- `NON_FACILITY_PHRASES` ("phòng đào tạo", "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", …) bị bỏ qua khi so từ khóa Cơ sở vật chất. Trước đây "phòng đào tạo … máy chiếu hỏng" mất chủ đề Cơ sở vật chất; giờ giữ cả hai.
+- Từ khóa nhiều âm tiết ("cơ sở vật chất", "máy chiếu", "giảng viên"…) được so khớp cả khi sai/thiếu dấu, nên "cở sở vật chất" vẫn nhận ra. Từ khóa một âm tiết vẫn phải đúng dấu, vì bỏ dấu thì "cô" trùng "có", "bàn" trùng "bạn".
+
+Muốn cải thiện thì cần một bộ dev riêng (khác bộ đánh giá) để chỉnh quy tắc, hoặc dữ liệu thật có nhãn theo từng chủ đề để train một mô hình ABSA.
+
+**Lệnh**
+
+```powershell
+.\.venv\Scripts\python.exe -m src.dl.train_multitask --config configs/config.yaml   # ~25 phút trên RTX 4060
+.\.venv\Scripts\python.exe -m src.dl.train_multitask --config configs/config.yaml --promote
+.\.venv\Scripts\python.exe -m src.evaluate --config configs/config.yaml
+.\.venv\Scripts\python.exe -m src.dl.probe --probe data/augment/facility_probe.csv --model mt=models/phobert --out reports/probe_facility
+.\.venv\Scripts\python.exe -m src.dl.aspect_eval --model models/phobert --out reports/aspect_eval
+```

@@ -1,16 +1,18 @@
 {
-  "phobert_v1": {
-    "model_name": "PhoBERT-base-v2",
-    "run_id": "run_20261207_152220_dl",
+  "mt": {
+    "model_name": "PhoBERT-base-v2 (cảm xúc + chủ đề)",
+    "run_id": "run_20261208_100037_mt",
     "n": 20,
-    "accuracy": 0.75,
+    "accuracy": 0.95,
     "accuracy_by_label": {
       "Negative": 1.0,
       "Neutral": 0.5,
-      "Positive": 0.6666666666666666
-    }
+      "Positive": 1.0
+    },
+    "topic_accuracy": 0.85,
+    "joint_accuracy": 0.8
   },
-  "phobert_v2": {
+  "v2": {
     "model_name": "PhoBERT-base-v2",
     "run_id": "run_20261207_161246_dl",
     "n": 20,

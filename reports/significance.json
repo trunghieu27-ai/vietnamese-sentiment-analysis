@@ -1,9 +1,9 @@
 {
   "phobert_vs_svm": {
     "metric": "test_macro_f1",
-    "delta": 0.11189199895894775,
-    "ci_low": 0.08346775882378313,
-    "ci_high": 0.14041694180392283,
+    "delta": 0.10073431518393505,
+    "ci_low": 0.07030582285006153,
+    "ci_high": 0.13083394009676974,
     "p_value": 0.0,
     "n_resamples": 1000
   },
@@ -14,6 +14,24 @@
     "ci_low": -0.016810891636814415,
     "ci_high": 0.012543202920717015,
     "p_value": 0.625,
+    "n_resamples": 1000
+  },
+  "topic_head_vs_svm": {
+    "metric": "test_topic_macro_f1",
+    "delta": 0.06461757880517727,
+    "ci_low": 0.04091390103143945,
+    "ci_high": 0.08765847583405846,
+    "p_value": 0.0,
+    "n_resamples": 1000
+  },
+  "phobert_vs_v2": {
+    "metric": "test_macro_f1",
+    "previous_run_id": "run_20261207_161246_dl",
+    "report_only": true,
+    "delta": -0.011157683775012694,
+    "ci_low": -0.027907243388685853,
+    "ci_high": 0.005691886812866104,
+    "p_value": 0.906,
     "n_resamples": 1000
   }
 }

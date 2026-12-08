@@ -1,0 +1,81 @@
+sentence,gold,pred_split,pred_whole,exact_split,exact_whole,note
+cô dạy dễ hiểu và nhiệt tình nhưng máy chiếu hay bị mờ .,0:2;2:0,0:2;2:0,0:0,True,False,two-topic nhung
+nội dung môn học rất hay và bổ ích nhưng thầy dạy hơi nhanh .,1:2;0:0,1:2;0:0,0:0,True,False,two-topic nhung
+thầy giảng bài cuốn hút nhưng bài tập môn này quá nhiều và khó .,0:2;1:0,0:2;1:0,0:0,True,False,two-topic nhung
+phòng học rộng rãi mát mẻ nhưng giáo trình của môn đã quá cũ .,2:2;1:0,2:2;1:0,2:0,True,False,two-topic nhung
+chương trình học khá nặng nhưng cô giáo luôn hỗ trợ tận tình .,1:0;0:2,1:0;0:2,0:2,True,False,two-topic nhung
+cô dạy rất có tâm nhưng việc đăng ký học phần của trường hay bị lỗi .,0:2;3:0,0:2;1:0,0:0,False,False,two-topic nhung
+thủ tục xin giấy xác nhận nhanh gọn nhưng thầy dạy chán quá .,3:2;0:0,3:2;0:0,0:0,True,False,two-topic nhung
+môn học có nhiều ví dụ thực tế nhưng phòng máy hay bị treo .,1:2;2:0,1:2;2:0,2:0,True,False,two-topic nhung
+máy lạnh phòng học mát nhưng lịch học bị xếp quá dày .,2:2;3:0,2:2;3:0,2:0,True,False,two-topic nhung
+thầy dạy chưa tốt nhưng giáo trình thì rất đầy đủ .,0:0;1:2,0:0;1:0,0:2,False,False,two-topic nhung
+thầy giảng dễ hiểu nhưng mà phòng học ồn quá .,0:2;2:0,0:2;2:0,0:0,True,False,two-topic nhung ma
+đề thi vừa sức nhưng mà cô chấm điểm lâu quá .,1:2;0:0,1:2;0:0,1:0,True,False,two-topic nhung ma
+phòng lab đầy đủ thiết bị nhưng mà nội dung thực hành lại quá sơ sài .,2:2;1:0,2:2;1:0,2:0,True,False,two-topic nhung ma
+giảng viên rất vui tính nhưng mà phòng đăng ký học phần làm việc chậm .,0:2;3:0,0:2;1:0,0:0,False,False,two-topic nhung ma
+"chương trình học thực tế và bổ ích , tuy nhiên wifi của trường quá yếu .",1:2;2:0,1:2;2:0,2:0,True,False,two-topic tuy nhien
+"thầy dạy nhiệt tình , tuy nhiên môn học này lý thuyết quá nhiều .",0:2;1:0,0:2;1:0,0:0,True,False,two-topic tuy nhien
+"cơ sở vật chất khá ổn , tuy nhiên lịch thi bị dồn vào một tuần .",2:2;3:0,2:2;3:0,2:0,True,False,two-topic tuy nhien
+"cô hướng dẫn tận tình , tuy nhiên bàn ghế phòng học quá cũ .",0:2;2:0,0:2;2:0,0:0,True,False,two-topic tuy nhien
+"giáo trình dễ đọc , tuy nhiên thầy lại ít khi giải đáp thắc mắc .",1:2;0:0,1:2;0:0,0:0,True,False,two-topic tuy nhien
+"thầy dạy rất dễ hiểu , còn phòng học thì quá nóng .",0:2;2:0,0:2;2:0,0:0,True,False,two-topic con
+"môn học này khá thú vị , còn giảng viên lại hay đến trễ .",1:2;0:0,1:2;0:0,0:0,True,False,two-topic con
+"phòng thực hành sạch đẹp , còn nội dung bài thực hành thì quá cũ .",2:2;1:0,2:2;1:0,2:0,True,False,two-topic con
+"cô nhiệt tình , còn bên phòng đào tạo thì trả lời rất chậm .",0:2;3:0,0:2;3:0,0:0,True,False,two-topic con
+mặc dù môn học khó nhưng thầy dạy rất dễ hiểu .,1:0;0:2,1:0;0:2,0:2,True,False,two-topic mac du
+mặc dù phòng học hơi nóng nhưng cô dạy rất hay .,2:0;0:2,2:0;0:2,0:2,True,False,two-topic mac du
+mặc dù lịch học dày nhưng chương trình học rất bổ ích .,3:0;1:2,3:0;1:2,1:2,True,False,two-topic mac du
+mặc dù thầy rất nhiệt tình nhưng phòng máy quá cũ nên thực hành không hiệu quả .,0:2;2:0,0:2;2:0,2:0,True,False,two-topic mac du
+mặc dù giáo trình đầy đủ nhưng thầy dạy quá nhanh .,1:2;0:0,1:0;0:0,0:0,False,False,two-topic mac du
+"thầy dạy khá tốt , song máy chiếu lại quá mờ .",0:2;2:0,0:2;2:0,0:0,True,False,two-topic song
+"nội dung môn học thiết thực , song thủ tục đăng ký còn rườm rà .",1:2;3:0,1:2;3:0,1:0,True,False,two-topic song
+"phòng học khá thoáng , song bài giảng của thầy hơi khô khan .",2:2;0:0,2:2;0:0,2:0,True,False,two-topic song
+"thầy dạy hay , phòng học mát , em rất thích .",0:2;2:2,0:2;2:2,0:2,True,False,two-topic comma only
+"giáo trình cũ , phòng máy hỏng nhiều , em thấy hơi thất vọng .",1:0;2:0,1:0;2:0,1:0,True,False,two-topic comma only
+"cô giảng chán , máy chiếu mờ .",0:0;2:0,0:0;2:0,0:0,True,False,two-topic comma only
+"chương trình học hợp lý , thầy cô thân thiện .",1:2;0:2,1:2;0:2,1:2,True,False,two-topic comma only
+"thầy giảng nhanh , bọn em ngồi trong phòng nóng nực chẳng tiếp thu được gì .",0:0;2:0,0:0;2:0,0:0,True,False,two-topic comma only
+thầy dạy rất tâm huyết và phòng học cũng rất sạch sẽ .,0:2;2:2,0:2,0:2,False,False,two-topic va
+nội dung môn học nhiều và thầy lại dạy quá nhanh .,1:0;0:0,0:0,0:0,False,False,two-topic va
+thầy dạy hay và bọn em thường xuyên bị mất mạng wifi trong lớp .,0:2;2:0,0:0,0:0,False,False,two-topic va
+phòng học đẹp và bài giảng của cô rất dễ hiểu .,2:2;0:2,2:2,2:2,False,False,two-topic va
+giáo trình đầy đủ và cô thì chấm điểm khá khắt khe .,1:2;0:0,1:0,1:0,False,False,two-topic va
+thầy dạy rất nhiệt tình . phòng học thì hơi chật .,0:2;2:0,0:2;2:0,0:2,True,False,two-topic two sentences
+môn học này bổ ích . lịch học lại xếp quá sớm .,1:2;3:0,1:2;3:0,1:0,True,False,two-topic two sentences
+cô giảng bài không hấp dẫn . bàn ghế cũng cũ nữa .,0:0;2:0,0:0;2:0,0:0,True,False,two-topic two sentences
+chương trình đào tạo hợp lý . thư viện thì rất yên tĩnh .,1:2;2:2,1:2;2:0,1:2,False,False,two-topic two sentences
+thầy dạy chậm . bài tập thì khá nhiều .,0:0;1:0,0:0;1:0,0:0,True,False,two-topic two sentences
+phòng máy chạy tốt . thầy hướng dẫn rất kỹ .,2:2;0:2,2:2;0:2,2:2,True,False,two-topic two sentences
+phòng đào tạo làm việc nhanh . thầy cô cũng rất thân thiện .,3:2;0:2,3:0;0:2,2:2,False,False,two-topic two sentences
+"thầy dạy hay , nhiệt tình nhưng ngồi trong đó nóng quá , chịu không nổi .",0:2;2:0,0:0,0:0,False,False,implicit-topic
+giảng viên dễ thương nhưng nhìn lên bảng không thấy gì cả .,0:2;2:0,0:2;2:0,0:0,True,False,implicit-topic
+cô giảng rất cuốn nhưng ngồi phía sau thì đọc không nổi chữ trên màn chiếu .,0:2;2:0,0:2;2:0,0:0,True,False,implicit-topic
+học môn này khá thú vị nhưng cô chấm bài quá gắt .,1:2;0:0,1:2;0:0,0:0,True,False,implicit-topic
+"môn này học nhiều lý thuyết , còn thực hành thì chẳng có máy mà làm .",1:0;2:0,1:0,1:0,False,False,implicit-topic
+"thầy nhiệt tình , bài giảng cũng hay nhưng đăng ký mãi không được .",0:2;3:0,0:2;1:2;3:0,0:2,False,False,implicit-topic
+học phí tăng mà phòng ốc không cải thiện gì .,3:0;2:0,2:0,2:0,False,False,implicit-topic
+"thầy dạy rất hay , giáo trình đầy đủ nhưng phòng học nóng quá .",0:2;1:2;2:0,0:2;1:2;2:0,0:0,True,False,three-topic
+"cô nhiệt tình , máy chiếu thì mờ , còn lịch học lại xếp quá sớm .",0:2;2:0;3:0,0:2;2:0;3:0,0:0,True,False,three-topic
+"chương trình học thực tế , thầy giảng dễ hiểu nhưng wifi của trường quá yếu .",1:2;0:2;2:0,1:2;0:2;2:0,1:0,True,False,three-topic
+mặc dù thầy dạy chưa hấp dẫn nhưng giáo trình rất đầy đủ và phòng học cũng rất thoải mái .,0:0;1:2;2:2,0:0;1:2,0:2,False,False,three-topic
+"môn học nặng , thầy nói nhanh , ngồi trong đó nóng nữa .",1:0;0:0;2:0,1:0;0:0,0:0,False,False,three-topic implicit-topic
+"phòng học sạch đẹp , thầy dạy dễ hiểu nhưng thủ tục đăng ký học phần quá rắc rối .",2:2;0:2;3:0,2:2;0:2;1:0,2:2,False,False,three-topic
+"thầy nhiệt tình , nội dung môn học khá nặng , tuy nhiên phòng đào tạo hỗ trợ rất nhanh .",0:2;1:0;3:2,0:2;1:0;3:0,0:2,False,False,three-topic
+"cô dạy rất có tâm , tài liệu học thì cũ , nhưng bù lại bàn ghế mới và êm .",0:2;1:0;2:2,0:2;1:0;2:2,0:2,True,False,three-topic
+"lịch thi dồn lại , đề thi thì dễ , còn ngồi làm bài thì nóng và ồn lắm .",3:0;1:2;2:0,3:0;1:0,1:0,False,False,three-topic implicit-topic
+"thầy hướng dẫn đồ án rất tận tình , máy móc cũng tốt nhưng lịch bảo vệ thông báo quá gấp .",0:2;2:2;3:0,0:2,0:2,False,False,three-topic implicit-topic
+phòng học còn bụi và nóng .,2:0,2:0,2:0,True,True,control con=still
+thầy giảng hơi nhanh nhưng rất nhiệt tình .,0:2,0:2,0:2,True,True,control concessive
+máy chiếu cũ nhưng vẫn rõ nét .,2:2,2:2,2:2,True,True,control concessive
+giáo trình hơi khó nhưng rất bổ ích .,1:2,1:2,1:2,True,True,control concessive
+"thầy vẫn còn dạy rất nhiệt tình , bài giảng dễ hiểu .",0:2,0:2;1:2,0:2,False,True,control con=still
+"phòng máy còn nhiều máy hỏng , chưa được sửa .",2:0,2:0,2:0,True,True,control con=still
+"cô dạy nhanh , nói nhỏ , rất khó theo kịp .",0:0,0:0,0:0,True,True,control comma
+môn học còn nhiều kiến thức chưa cập nhật .,1:0,1:0,1:0,True,True,control con=still
+"bàn ghế hơi cũ nhưng vẫn chắc chắn , ngồi khá thoải mái .",2:2,2:2,2:2,True,True,control concessive
+"chương trình học còn nặng về lý thuyết , bài tập thì nhiều và khó .",1:0,1:0,1:0,True,True,control con=still
+"thầy hơi nghiêm nhưng giảng rất kỹ , bọn em học được nhiều .",0:2,0:2,0:2,True,True,control concessive
+thư viện còn ít sách và ít chỗ ngồi .,2:0,2:0,2:0,True,True,control con=still
+"đăng ký học phần còn rườm rà , mất nhiều thời gian .",3:0,1:0,1:0,False,False,control con=still
+"cô giảng vừa nhanh vừa khó hiểu , còn hay nói nhỏ nữa .",0:0,0:0,0:0,True,True,control con=still
+đề thi hơi dài nhưng nội dung đúng trọng tâm .,1:2,1:2,1:2,True,True,control concessive

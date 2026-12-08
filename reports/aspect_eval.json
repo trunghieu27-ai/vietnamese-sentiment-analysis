@@ -1,0 +1,74 @@
+{
+  "n": 80,
+  "split": {
+    "n": 80,
+    "topic_precision": 0.9583333333333334,
+    "topic_recall": 0.8903225806451613,
+    "topic_f1": 0.9230769230769231,
+    "pair_precision": 0.8958333333333334,
+    "pair_recall": 0.832258064516129,
+    "pair_f1": 0.8628762541806021,
+    "exact_match": 0.7125
+  },
+  "whole_sentence": {
+    "n": 80,
+    "topic_precision": 0.975,
+    "topic_recall": 0.5032258064516129,
+    "topic_f1": 0.6638297872340426,
+    "pair_precision": 0.6,
+    "pair_recall": 0.3096774193548387,
+    "pair_f1": 0.4085106382978724,
+    "exact_match": 0.175
+  },
+  "by_note": {
+    "multi_topic": {
+      "split": {
+        "n": 65,
+        "topic_precision": 0.96875,
+        "topic_recall": 0.8857142857142857,
+        "topic_f1": 0.9253731343283582,
+        "pair_precision": 0.8984375,
+        "pair_recall": 0.8214285714285714,
+        "pair_f1": 0.8582089552238805,
+        "exact_match": 0.676923076923077
+      },
+      "whole_sentence": {
+        "n": 65,
+        "topic_precision": 0.9846153846153847,
+        "topic_recall": 0.45714285714285713,
+        "topic_f1": 0.624390243902439,
+        "pair_precision": 0.5230769230769231,
+        "pair_recall": 0.24285714285714285,
+        "pair_f1": 0.33170731707317075,
+        "exact_match": 0.0
+      }
+    },
+    "single_topic_control": {
+      "split": {
+        "n": 15,
+        "topic_precision": 0.875,
+        "topic_recall": 0.9333333333333333,
+        "topic_f1": 0.9032258064516129,
+        "pair_precision": 0.875,
+        "pair_recall": 0.9333333333333333,
+        "pair_f1": 0.9032258064516129,
+        "exact_match": 0.8666666666666667
+      },
+      "whole_sentence": {
+        "n": 15,
+        "topic_precision": 0.9333333333333333,
+        "topic_recall": 0.9333333333333333,
+        "topic_f1": 0.9333333333333333,
+        "pair_precision": 0.9333333333333333,
+        "pair_recall": 0.9333333333333333,
+        "pair_f1": 0.9333333333333333,
+        "exact_match": 0.9333333333333333
+      }
+    }
+  },
+  "model": {
+    "path": "models/phobert",
+    "run_id": "run_20261208_100037_mt",
+    "model_name": "PhoBERT-base-v2 (cảm xúc + chủ đề)"
+  }
+}

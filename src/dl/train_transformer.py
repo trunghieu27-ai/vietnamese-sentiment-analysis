@@ -100,6 +100,7 @@ def load_segmented_splits(
             cached = pd.read_csv(cache, keep_default_na=False)
             if (
                 len(cached) == len(df)
+                and "topic" in cached.columns
                 and (cached["prep_version"] == PHOBERT_PREPROCESSING_VERSION).all()
                 and cached["sentence"].tolist() == df["sentence"].tolist()
             ):
@@ -112,6 +113,7 @@ def load_segmented_splits(
                 "sentence": df["sentence"].tolist(),
                 "sentence_seg": segmented,
                 "sentiment": df["sentiment"].astype(int).tolist(),
+                "topic": df["topic"].astype(int).tolist() if "topic" in df.columns else -1,
                 "prep_version": PHOBERT_PREPROCESSING_VERSION,
             }
         )
@@ -289,7 +291,7 @@ def run_transformer_training(
 
     raw_splits = load_uit_vsfc(config=config)
     augment_files = [str(f) for f in (tcfg.get("augment_train_files") or [])]
-    augmentation = load_train_augmentation(augment_files, raw_splits)
+    augmentation = load_train_augmentation(augment_files, raw_splits, tcfg.get("protected_eval_files") or [])
     if len(augmentation):
         logger.info("Appending %d augmentation rows to train from %s", len(augmentation), augment_files)
     splits = load_segmented_splits(config, segmenter, apply_train_augmentation(raw_splits, augmentation))

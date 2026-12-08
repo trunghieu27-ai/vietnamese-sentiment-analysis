@@ -16,3 +16,9 @@ models/vncorenlp/
 models/phobert/*
 !models/phobert/metadata.json
 models/phobert_v1/
+models/phobert_topic/*
+!models/phobert_topic/metadata.json
+models/phobert_mt/*
+!models/phobert_mt/metadata.json
+models/phobert_v2/
+.playwright-mcp/

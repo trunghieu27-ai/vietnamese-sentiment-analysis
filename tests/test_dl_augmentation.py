@@ -82,3 +82,19 @@ def test_probe_sentences_not_in_real_train() -> None:
     train_keys = {_match_key(s) for s in pd.read_csv(raw)["sentence"]}
     probe_keys = {_match_key(s) for s in pd.read_csv(PROBE_FILE)["sentence"]}
     assert not (probe_keys & train_keys)
+
+
+def test_augmentation_rejects_overlap_with_protected_probe_files(tmp_path) -> None:
+    import pandas as pd
+    import pytest as _pytest
+
+    from src.dl.augmentation import load_train_augmentation
+
+    aug = tmp_path / "aug.csv"
+    pd.DataFrame({"sentence": ["phòng học rất mát ."], "sentiment": [2], "topic": [2]}).to_csv(aug, index=False)
+    probe = tmp_path / "probe.csv"
+    pd.DataFrame({"sentence": ["Phòng học rất mát"], "aspects": ["2:2"]}).to_csv(probe, index=False)
+    empty = {"validation": pd.DataFrame({"sentence": []}), "test": pd.DataFrame({"sentence": []})}
+    with _pytest.raises(ValueError, match="probe.csv"):
+        load_train_augmentation([aug], empty, protected_paths=[probe])
+    assert len(load_train_augmentation([aug], empty)) == 1

@@ -45,8 +45,18 @@ transformer:
   seeds: [42, 43, 44]
   class_weight: [null, balanced]
   output_dir: models/phobert
+  topic_output_dir: models/phobert_topic
+  protected_eval_files:  # never allowed in training data (leakage guard)
+    - data/augment/negated_praise_probe.csv
+    - data/augment/facility_probe.csv
+    - data/augment/multi_topic_eval.csv
+  multitask:
+    output_dir: models/phobert_mt
+    topic_class_weight: [null, balanced]
+    sentiment_gate: 0.8706  # = mean DL01 val Macro-F1 of v2 (0.8760) - seed std (0.0054); fixed before training
   augment_train_files:
     - data/augment/negated_praise_train.csv  # chỉ thêm vào train
+    - data/augment/facility_train.csv  # chỉ thêm vào train (Claude viết)
   segmenter:
     backend: py_vncorenlp
     save_dir: models/vncorenlp

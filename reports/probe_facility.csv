@@ -1,0 +1,31 @@
+sentence,true_label,mt_pred,mt_correct,mt_topic_pred,mt_topic_correct,v2_pred,v2_correct,svm_pred,svm_correct
+"cả dãy phòng học đều được sơn lại mới tinh , nhìn rất sáng sủa .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"đường truyền ở phòng lab gần như không bao giờ đứt , làm đồ án rất yên tâm .",Positive,Positive,True,facility,True,Positive,True,Positive,True
+"máy lọc nước đặt ở mỗi tầng , tiện cho sinh viên lắm .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"phòng học có điều hòa chạy rất tốt , đúng là đáng đồng tiền học phí .",Positive,Positive,True,facility,True,Positive,True,Positive,True
+"màn chiếu căng phẳng , hình không bị méo , xem rất đã mắt .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"ghế trong giảng đường có thêm bàn gấp để viết , bọn em thấy khá tiện .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"khu tự học trong thư viện bố trí rất hợp lý , ngồi lâu cũng không thấy bí .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+mấy cái quạt công nghiệp mới lắp làm lớp mát hẳn lên .,Positive,Positive,True,facility,True,Negative,False,Negative,False
+"bàn thực hành ở phòng điện tử được lắp đầy đủ đồng hồ đo và nguồn , khỏi phải đi mượn .",Positive,Positive,True,facility,True,Negative,False,Negative,False
+"hệ thống đèn cảm ứng ở hành lang tiện ghê , đi buổi tối rất an tâm .",Positive,Positive,True,facility,True,Positive,True,Positive,True
+phòng máy được trang bị tai nghe và micro riêng nên học ngoại ngữ rất thuận lợi .,Positive,Positive,True,facility,True,Positive,True,Negative,False
+chưa bao giờ thấy phòng học nào mà sạch như tòa nhà mới này .,Positive,Positive,True,facility,True,Positive,True,Negative,False
+"cái bảng tương tác mới rất mượt , viết lên là hiện nét liền .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"dù lớp đông nhưng hệ thống loa vẫn phủ đều , em ngồi góc nào cũng nghe được .",Positive,Positive,True,facility,True,Positive,True,Negative,False
+"wifi giờ vào là có liền , không còn phải nhập đi nhập lại mật khẩu nữa .",Positive,Positive,True,facility,True,Negative,False,Negative,False
+"cứ trời mưa là mái phòng học bị dột , bọn em phải dời bàn né nước .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"cầu thang bộ tối om , buổi chiều đi xuống rất nguy hiểm .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"máy tính ở phòng lab bật lên mất cả năm phút , rất tốn thời gian .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"rèm cửa rách nên nắng chiếu thẳng vào màn hình , chẳng thấy gì cả .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"máy lọc nước ở tầng 2 hỏng cả tháng nay , chẳng có nước uống .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"bàn học bị khắc chữ đầy , mặt bàn lồi lõm viết rất khó .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+điều hòa chảy nước xuống chỗ ngồi của em suốt buổi học .,Negative,Negative,True,facility,True,Negative,True,Positive,False
+"chuột và bàn phím ở phòng máy nhiều cái không ăn , phải đổi mấy lần mới được .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"phòng học đông người mà chỉ có đúng một cửa ra vào , rất bí .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+"mic bị mất tiếng giữa chừng , cả lớp phải ngồi chờ đi tìm pin .",Negative,Negative,True,facility,True,Negative,True,Negative,True
+phòng học ở khu b có hai cửa ra vào và sáu cái quạt trần .,Neutral,Neutral,True,facility,True,Neutral,True,Negative,False
+mỗi dãy bàn trong phòng máy có mười hai máy tính .,Neutral,Neutral,True,facility,True,Neutral,True,Negative,False
+"cầu thang nằm ở giữa tòa nhà , hai bên là các phòng học .",Neutral,Neutral,True,facility,True,Neutral,True,Negative,False
+phòng thí nghiệm hóa dùng tủ hút đặt sát bức tường phía sau .,Neutral,Neutral,True,facility,True,Neutral,True,Neutral,True
+ở tầng trệt có hai máy lọc nước và một dãy ghế chờ .,Neutral,Neutral,True,facility,True,Neutral,True,Negative,False

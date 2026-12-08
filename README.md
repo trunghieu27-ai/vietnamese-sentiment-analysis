@@ -173,18 +173,71 @@ curl.exe -L -o models/vncorenlp/models/wordsegmenter/wordsegmenter.rdr "$B/model
 
 Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SVM; thiếu torch, Java hoặc artifact thì dùng Linear SVM.
 
-### Kết quả (mô hình hiện tại: run `run_20261207_161246_dl`, train có bổ sung câu khen phủ định; số liệu từ `reports/metrics.csv`)
+### Mô hình hiện tại: PhoBERT đa tác vụ (cảm xúc + chủ đề), run `run_20261208_100037_mt`
+
+- **Cấu trúc.** Một PhoBERT-base-v2 fine-tune toàn bộ, có hai đầu ra: 3 nhãn cảm xúc và 4 chủ đề (Giảng viên / Chương trình học / Cơ sở vật chất / Khác).
+- **Dữ liệu train.** Ngoài UIT-VSFC, train có thêm 50 câu khen phủ định và 150 câu cơ sở vật chất do Claude viết (`data/augment/`, chỉ thêm vào train).
+- **Huấn luyện và chọn mô hình:**
+  - Lệnh: `python -m src.dl.train_multitask --config configs/config.yaml`, rồi `--promote` để thay mô hình chính.
+  - Chọn mô hình theo validation, với ngưỡng cảm xúc chốt trước khi train (val Macro-F1 cảm xúc ≥ 0.8706).
+  - Lưu ý: quy tắc ngưỡng được ưu tiên hơn quy tắc "val Macro-F1 cao nhất" của dự án. Mô hình hiện tại chỉ vượt ngưỡng 0.0008, và val Macro-F1 cảm xúc của nó (0.879) thấp hơn v2 (0.883). Nó được chọn vì có thêm khả năng phân loại chủ đề, không phải vì cảm xúc tốt hơn.
+  - Bản v2 (chỉ cảm xúc) được sao lưu ở `models/phobert_v2/`.
+
+**Cảm xúc** (`reports/metrics.csv`)
 
 | Mô hình | Val Macro-F1 | Test Macro-F1 | Test Accuracy | Test F1 Neutral | Latency (ms/câu, batch) |
 |---|---:|---:|---:|---:|---:|
-| Naive Bayes | 0.696 | 0.647 | 0.863 | 0.170 | 0.013 (CPU) |
-| Logistic Regression | 0.764 | 0.731 | 0.886 | 0.363 | 0.013 (CPU) |
-| Linear SVM | 0.775 | 0.729 | 0.892 | 0.354 | 0.013 (CPU) |
-| **PhoBERT-base-v2** (DL01, seed 44, v2) | **0.883** | **0.841** | **0.944** | **0.602** | 1.53 (CUDA) |
+| Naive Bayes | 0.696 | 0.647 | 0.863 | 0.170 | 0.011 (CPU) |
+| Logistic Regression | 0.764 | 0.731 | 0.886 | 0.363 | 0.011 (CPU) |
+| Linear SVM | 0.775 | 0.729 | 0.892 | 0.354 | 0.011 (CPU) |
+| PhoBERT v2 (chỉ cảm xúc, bản trước) | 0.883 | 0.841 | 0.944 | 0.602 | 1.53 (CUDA) |
+| **PhoBERT đa tác vụ (hiện tại)** | 0.879 | 0.830 | 0.940 | 0.577 | 1.53 (CUDA) |
 
-- Paired bootstrap trên test (1000 lần lấy mẫu): Macro-F1 PhoBERT − Linear SVM = **+0.112**, CI 95% [0.083, 0.140] (`reports/significance.json`).
-- Số câu test bị đoán sai: PhoBERT 177/3.166, Linear SVM 341/3.166.
-- **Câu khen dạng phủ định** ("trong trường thì không ai bằng thầy"): UIT-VSFC không có mẫu câu này, nên bản PhoBERT đầu tiên (v1) đoán Neutral. Bản hiện tại (v2) bổ sung 50 câu viết tay **chỉ vào train** (`data/augment/negated_praise_train.csv`: 40 câu khen phủ định + 10 câu chê đối chứng dạng "không ai …"). Kết quả trên bộ 20 câu thử riêng (`data/augment/negated_praise_probe.csv`, `reports/probe_negated_praise.json`): v1 đúng 75%, **v2 đúng 95%**, Linear SVM + regex đúng 40%. Trên test, v2 so với v1 chênh −0.003 Macro-F1, CI 95% [−0.017, +0.013], tức không có khác biệt có ý nghĩa. Xem doc 04 §13.
+- PhoBERT đa tác vụ − Linear SVM = **+0.101**, CI 95% [0.070, 0.131].
+- Đa tác vụ − v2 = −0.011, CI 95% [−0.028, +0.006]. Mức chênh này không có ý nghĩa thống kê, nhưng cảm xúc có nhích xuống một chút, nhất là lớp Neutral (`reports/significance.json`).
+
+**Chủ đề** (`reports/topic_metrics.csv`)
+
+| Mô hình | Val Macro-F1 | Test Macro-F1 | Test Acc | F1 Giảng viên | F1 Chương trình | F1 Cơ sở vật chất | F1 Khác |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| TF-IDF + Linear SVM | 0.754 | 0.734 | 0.861 | 0.922 | 0.700 | 0.903 | 0.410 |
+| **PhoBERT đa tác vụ** | **0.817** | **0.798** | **0.894** | **0.942** | **0.781** | **0.932** | **0.538** |
+
+- PhoBERT − SVM = **+0.065**, CI 95% [0.041, 0.088].
+
+**Bình luận nhiều chủ đề.**
+- `src/aspects.py` tách câu theo dấu câu, dấu phẩy và các từ nối "nhưng", "tuy nhiên". Mỗi vế được gán một chủ đề; vế không có từ khóa chủ đề thì lấy chủ đề của vế trước.
+- Kết quả cuối trả về cảm xúc riêng cho từng chủ đề, ví dụ "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém" → Giảng viên: Tích cực · Cơ sở vật chất: Tiêu cực.
+- Kết quả trên 80 câu đánh giá viết tay (`data/augment/multi_topic_eval.csv`, `reports/aspect_eval.json`):
+
+| | Cặp (chủ đề, cảm xúc) F1 | Phát hiện chủ đề F1 | Đúng hoàn toàn |
+|---|---:|---:|---:|
+| Tách vế | **0.863** | **0.923** | **71%** |
+| Cả câu một chủ đề | 0.409 | 0.664 | 18% |
+| 15 câu đối chứng (một chủ đề): tách vế / cả câu | | | 87% / 93% |
+
+- "Cả câu một chủ đề" là **mức sàn**, không phải đối thủ ngang hàng: với câu có 2–3 chủ đề, cách này chắc chắn bỏ sót ít nhất một chủ đề.
+- Trên câu chỉ có một chủ đề, tách vế lại **kém hơn** cả câu (87% so với 93% đúng hoàn toàn), vì đôi khi tách thừa.
+
+**Bộ câu thử** (`reports/probe_*.json`)
+
+| Bộ câu thử | Đa tác vụ | v2 | SVM |
+|---|---:|---:|---:|
+| Khen phủ định (20 câu) | 95% | 95% | 40% |
+| Cơ sở vật chất (30 câu), cảm xúc | 100% | 90% | 43% |
+| Cơ sở vật chất (30 câu), chủ đề | 100% | — | — |
+
+- **Cần thận trọng với con số 100% của bộ câu thử cơ sở vật chất.** Cả 150 câu train lẫn 30 câu thử đều do Claude viết, cùng văn phong, và một số câu thử chỉ khác câu train vài từ. Hệ thống chỉ chặn câu trùng hoàn toàn, không chặn câu gần giống, nên bộ câu thử này đo khả năng nhớ mẫu nhiều hơn khả năng tổng quát. Muốn kiểm tra nghiêm túc cần câu thật do người khác viết.
+
+**Giới hạn.** Toàn bộ dữ liệu bổ sung và các bộ đánh giá đều do Claude viết, không phải phản hồi thật, và có kích thước nhỏ. Các lỗi còn gặp khi tách vế:
+- Câu nối bằng "và" mà không có dấu phẩy thì không được tách.
+- "Đăng ký học phần" hay bị gán nhầm sang Chương trình học.
+- Một số câu đối chứng chỉ có một chủ đề lại bị tách sai.
+- Đã xử lý (không làm thay đổi số liệu trên bộ đánh giá): dấu chấm dính liền chữ ("hay.phòng") giờ được tách; các cụm như "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", "phòng đào tạo" không còn bị tính là từ khóa cơ sở vật chất.
+
+Chế độ **Linear SVM** trong app và CLI cũng tách theo chủ đề, dùng mô hình chủ đề TF-IDF + Linear SVM (`models/candidates/svm_topic_baseline.joblib`, tạo ra khi chạy `src.dl.train_multitask`). Độ chính xác thấp hơn PhoBERT (chủ đề test Macro-F1 0.734 so với 0.798), và mỗi chủ đề chỉ có decision score, không có xác suất %.
+
+Chi tiết ở doc 04 §15.
 
 ---
 
