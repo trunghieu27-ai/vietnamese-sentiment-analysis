@@ -16,3 +16,5 @@ models/vncorenlp/
 models/phobert/*
 !models/phobert/metadata.json
 models/phobert_v1/
+models/phobert_topic/*
+!models/phobert_topic/metadata.json

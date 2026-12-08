@@ -45,6 +45,7 @@ transformer:
   seeds: [42, 43, 44]
   class_weight: [null, balanced]
   output_dir: models/phobert
+  topic_output_dir: models/phobert_topic
   augment_train_files:
     - data/augment/negated_praise_train.csv  # chỉ thêm vào train
   segmenter:
