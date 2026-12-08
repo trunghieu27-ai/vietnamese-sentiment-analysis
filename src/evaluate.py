@@ -148,6 +148,7 @@ def paired_bootstrap_macro_f1(
     pred_b,
     n_resamples: int = 1000,
     seed: int = 42,
+    num_classes: int = 3,
 ) -> dict:
     """Paired bootstrap of Macro-F1(a) - Macro-F1(b) on the same samples.
 
@@ -156,15 +157,16 @@ def paired_bootstrap_macro_f1(
     and ``n_resamples``.
     """
     y = np.asarray(y_true, dtype=int)
-    codes_a = y * 3 + np.asarray(pred_a, dtype=int)
-    codes_b = y * 3 + np.asarray(pred_b, dtype=int)
-    delta = _macro_f1_from_codes(codes_a) - _macro_f1_from_codes(codes_b)
+    k = int(num_classes)
+    codes_a = y * k + np.asarray(pred_a, dtype=int)
+    codes_b = y * k + np.asarray(pred_b, dtype=int)
+    delta = _macro_f1_from_codes(codes_a, k) - _macro_f1_from_codes(codes_b, k)
 
     rng = np.random.default_rng(seed)
     deltas = np.empty(n_resamples, dtype=float)
     for i in range(n_resamples):
         idx = rng.integers(0, len(y), size=len(y))
-        deltas[i] = _macro_f1_from_codes(codes_a[idx]) - _macro_f1_from_codes(codes_b[idx])
+        deltas[i] = _macro_f1_from_codes(codes_a[idx], k) - _macro_f1_from_codes(codes_b[idx], k)
 
     return {
         "delta": float(delta),
@@ -190,6 +192,88 @@ def load_phobert_candidate(models_dir: str | Path) -> tuple[object, dict] | None
     except Exception as exc:  # noqa: BLE001 - optional candidate must not break ML evaluation
         logger.warning("Could not load PhoBERT candidate from %s: %s", model_dir, exc)
         return None
+
+
+TOPIC_METRICS_COLUMNS = [
+    "model_key",
+    "model_name",
+    "val_macro_f1",
+    "test_accuracy",
+    "test_macro_f1",
+    "test_f1_lecturer",
+    "test_f1_training_program",
+    "test_f1_facility",
+    "test_f1_others",
+]
+
+
+def _topic_row(model_key: str, model_name: str, val: dict, test: dict) -> dict:
+    from src.dl.topic_head import TOPIC_IDS
+
+    row = {
+        "model_key": model_key,
+        "model_name": model_name,
+        "val_macro_f1": round(val["macro_f1"], 6),
+        "test_accuracy": round(test["accuracy"], 6),
+        "test_macro_f1": round(test["macro_f1"], 6),
+    }
+    for t in TOPIC_IDS:
+        row[f"test_f1_{TOPIC_LABELS[t]}"] = round(test["per_class_f1"][str(t)], 6)
+    return row
+
+
+def evaluate_topic(
+    pipeline,
+    phobert_prep_cfg: dict | None,
+    ml_prep_cfg: dict | None,
+    df_val: pd.DataFrame,
+    df_test: pd.DataFrame,
+    models_dir: str | Path,
+) -> dict | None:
+    """Topic metrics for the PhoBERT topic head (+ TF-IDF SVM baseline if saved); ``None`` without a head.
+
+    Returns ``{"rows", "summary", "significance"}``; significance (paired bootstrap, 4 classes) is
+    ``None`` when the SVM baseline artifact is missing.
+    """
+    if getattr(pipeline, "topic_head", None) is None:
+        return None
+    from src.dl.topic_head import compute_topic_metrics
+
+    y_val = df_val["topic"].astype(int).to_numpy()
+    y_test = df_test["topic"].astype(int).to_numpy()
+    ph_val = preprocess_texts(df_val["sentence"].tolist(), phobert_prep_cfg)
+    ph_test = preprocess_texts(df_test["sentence"].tolist(), phobert_prep_cfg)
+    head_val = compute_topic_metrics(y_val, pipeline.predict_topic_proba(ph_val).argmax(1))
+    head_test_pred = pipeline.predict_topic_proba(ph_test).argmax(1)
+    head_test = compute_topic_metrics(y_test, head_test_pred)
+    head_meta = getattr(pipeline, "topic_metadata", None) or {}
+    head_name = head_meta.get("model_name", "PhoBERT topic head")
+
+    rows = [_topic_row("phobert_topic_head", head_name, head_val, head_test)]
+    summary = {
+        "phobert_topic_head": {
+            "model_name": head_name,
+            "run_id": head_meta.get("run_id"),
+            "validation": head_val,
+            "test": head_test,
+        }
+    }
+    significance = None
+    svm_path = Path(models_dir) / "candidates" / "svm_topic_baseline.joblib"
+    if svm_path.is_file():
+        svm = joblib.load(svm_path)
+        ml_val = preprocess_texts(df_val["sentence"].tolist(), ml_prep_cfg)
+        ml_test = preprocess_texts(df_test["sentence"].tolist(), ml_prep_cfg)
+        svm_val = compute_topic_metrics(y_val, svm.predict(ml_val))
+        svm_test_pred = svm.predict(ml_test)
+        svm_test = compute_topic_metrics(y_test, svm_test_pred)
+        rows.append(_topic_row("svm_topic", "TF-IDF + Linear SVM (topic)", svm_val, svm_test))
+        summary["svm_topic"] = {"model_name": "TF-IDF + Linear SVM (topic)", "validation": svm_val, "test": svm_test}
+        significance = {
+            "metric": "test_topic_macro_f1",
+            **paired_bootstrap_macro_f1(y_test, head_test_pred, svm_test_pred, num_classes=4),
+        }
+    return {"rows": rows, "summary": summary, "significance": significance}
 
 
 def _contains_lexicon_term(text: str, lexicon: set[str] | list[str] | tuple[str, ...]) -> bool:
@@ -382,6 +466,7 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
         }
 
     phobert_paths: dict[str, str] = {}
+    topic_summary: dict | None = None
     phobert = load_phobert_candidate(models_dir)
     if phobert is not None:
         ph_pipeline, ph_meta = phobert
@@ -433,13 +518,25 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
         )
         phobert_paths["error_analysis_phobert_csv"] = str(ph_error_path)
 
+        significance: dict = {}
         if svm_test_pred is not None:
-            significance = {
-                "phobert_vs_svm": {
-                    "metric": "test_macro_f1",
-                    **paired_bootstrap_macro_f1(y_test, ph_test_pred, svm_test_pred),
-                }
+            significance["phobert_vs_svm"] = {
+                "metric": "test_macro_f1",
+                **paired_bootstrap_macro_f1(y_test, ph_test_pred, svm_test_pred),
             }
+
+        topic_eval = evaluate_topic(ph_pipeline, ph_cfg, preproc_cfg, df_val, df_test, models_dir)
+        if topic_eval is not None:
+            topic_csv = reports_dir / "topic_metrics.csv"
+            pd.DataFrame(topic_eval["rows"], columns=TOPIC_METRICS_COLUMNS).to_csv(
+                topic_csv, index=False, encoding="utf-8"
+            )
+            phobert_paths["topic_metrics_csv"] = str(topic_csv)
+            topic_summary = topic_eval["summary"]
+            if topic_eval["significance"] is not None:
+                significance["topic_head_vs_svm"] = topic_eval["significance"]
+
+        if significance:
             sig_path = reports_dir / "significance.json"
             sig_path.write_text(json.dumps(significance, indent=2, ensure_ascii=False), encoding="utf-8")
             phobert_paths["significance_json"] = str(sig_path)
@@ -475,6 +572,8 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
         "models": detailed_models,
         "confusion_matrices": confusion_matrices,
     }
+    if topic_summary is not None:
+        eval_summary["topic"] = topic_summary
     eval_summary_path = reports_dir / "evaluation_summary.json"
     with eval_summary_path.open("w", encoding="utf-8") as f:
         json.dump(eval_summary, f, indent=2, ensure_ascii=False)

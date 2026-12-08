@@ -32,3 +32,77 @@ def test_bootstrap_is_deterministic() -> None:
 
 def test_load_phobert_candidate_missing_dir_returns_none(tmp_path: Path) -> None:
     assert load_phobert_candidate(tmp_path) is None
+
+
+# --- Topic head evaluation -----------------------------------------------------------------------
+
+
+def test_paired_bootstrap_four_classes() -> None:
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 4, size=400)
+    better = y.copy()
+    worse = np.where(rng.random(400) < 0.4, (y + 1) % 4, y)
+    res = paired_bootstrap_macro_f1(y, better, worse, n_resamples=200, num_classes=4)
+    assert res["delta"] > 0.2
+    assert res["ci_low"] > 0
+
+
+class _StubTopicPipeline:
+    """Predicts topic from keywords; mimics TransformerSentimentPipeline's topic API."""
+
+    topic_head = object()
+    topic_metadata = {"model_name": "stub topic head", "run_id": "stub-topic"}
+    KEYWORDS = {"thầy": 0, "môn": 1, "phòng": 2}
+
+    def predict_topic_proba(self, texts):
+        out = np.full((len(texts), 4), 0.05)
+        for i, t in enumerate(texts):
+            k = next((v for w, v in self.KEYWORDS.items() if w in t), 3)
+            out[i, k] = 0.85
+        return out
+
+
+def _topic_frame(sentences: list[str], topics: list[int]):
+    import pandas as pd
+
+    return pd.DataFrame({"sentence": sentences, "sentiment": [0] * len(topics), "topic": topics})
+
+
+def test_evaluate_topic_rows_and_significance(tmp_path: Path) -> None:
+    import joblib
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.pipeline import Pipeline
+    from sklearn.svm import LinearSVC
+
+    from src.evaluate import evaluate_topic
+
+    sents = ["thầy dạy hay", "môn này khó", "phòng nóng", "căng tin xa", "thầy nhiệt tình", "môn bổ ích", "phòng chật", "khác nữa"]
+    topics = [0, 1, 2, 3, 0, 1, 2, 3]
+    df = _topic_frame(sents, topics)
+    cand = tmp_path / "candidates"
+    cand.mkdir()
+    svm = Pipeline([("tfidf", TfidfVectorizer()), ("clf", LinearSVC())]).fit(sents, topics)
+    joblib.dump(svm, cand / "svm_topic_baseline.joblib")
+
+    out = evaluate_topic(_StubTopicPipeline(), None, None, df, df, tmp_path)
+    keys = [r["model_key"] for r in out["rows"]]
+    assert keys == ["phobert_topic_head", "svm_topic"]
+    head_row = out["rows"][0]
+    assert head_row["test_macro_f1"] == 1.0
+    assert {"test_f1_lecturer", "test_f1_training_program", "test_f1_facility", "test_f1_others"} <= set(head_row)
+    assert set(out["summary"]) == {"phobert_topic_head", "svm_topic"}
+    assert "delta" in out["significance"]
+
+
+def test_evaluate_topic_without_head_or_baseline(tmp_path: Path) -> None:
+    from src.evaluate import evaluate_topic
+
+    df = _topic_frame(["thầy dạy hay", "phòng nóng"], [0, 2])
+
+    class NoHead:
+        topic_head = None
+
+    assert evaluate_topic(NoHead(), None, None, df, df, tmp_path) is None
+    out = evaluate_topic(_StubTopicPipeline(), None, None, df, df, tmp_path)
+    assert [r["model_key"] for r in out["rows"]] == ["phobert_topic_head"]
+    assert out["significance"] is None
