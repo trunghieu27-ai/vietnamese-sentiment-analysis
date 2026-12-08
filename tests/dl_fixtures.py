@@ -137,3 +137,53 @@ def build_tiny_topic_artifact(sentiment_dir: Path, weights_sha: str | None = Non
         {"task": "topic", "run_id": "test-topic", "sentiment_weights_sha256": sha, "pooling": info["pooling"]},
     )
     return topic_dir
+
+
+def make_tiny_multitask_dir(tmp_path: Path) -> Path:
+    """Tiny randomly initialised two-head (sentiment + topic) RoBERTa + tokenizer; usable as ``model_source``."""
+    from src.dl.multitask import RobertaForMultiTask
+
+    out = Path(tmp_path) / "tiny_multitask"
+    tokenizer = make_tiny_tokenizer()
+    torch.manual_seed(0)
+    config = RobertaConfig(
+        vocab_size=len(tokenizer),
+        hidden_size=32,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        intermediate_size=37,
+        max_position_embeddings=140,
+        num_labels=3,
+        pad_token_id=tokenizer.pad_token_id,
+        bos_token_id=tokenizer.bos_token_id,
+        eos_token_id=tokenizer.eos_token_id,
+    )
+    config.num_topic_labels = 4
+    model = RobertaForMultiTask(config)
+    model.save_pretrained(out)
+    tokenizer.save_pretrained(out)
+    return out
+
+
+def build_tiny_multitask_artifact(tmp_path: Path, topic_temperature: float = 1.0) -> Path:
+    """Complete ``models/phobert``-style multitask artifact (metadata architecture = multitask)."""
+    from transformers import AutoTokenizer
+
+    from src.dl.multitask import RobertaForMultiTask
+    from src.dl.predictor import TransformerSentimentPipeline, save_transformer_artifacts
+
+    src_dir = make_tiny_multitask_dir(tmp_path)
+    pipe = TransformerSentimentPipeline(
+        RobertaForMultiTask.from_pretrained(src_dir), AutoTokenizer.from_pretrained(src_dir), FakeSegmenter(), device="cpu"
+    )
+    out = Path(tmp_path) / "phobert_multitask"
+    save_transformer_artifacts(
+        pipe,
+        out,
+        transformer_metadata(
+            architecture="multitask",
+            topic_temperature=topic_temperature,
+            topic_label_mapping={"0": "lecturer", "1": "training_program", "2": "facility", "3": "others"},
+        ),
+    )
+    return out
