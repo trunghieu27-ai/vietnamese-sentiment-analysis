@@ -140,3 +140,37 @@ def test_each_aspect_carries_its_own_sentiment_probabilities() -> None:
             assert abs(sum(probs.values()) - 1.0) < 1e-6
             assert max(probs, key=probs.get) == a["sentiment"]
             assert probs[a["sentiment"]] == pytest.approx(a["confidence"])
+
+
+class SvmStub:
+    """Decision-score model (no predict_proba), like a TF-IDF + LinearSVC pipeline."""
+
+    def decision_function(self, texts):
+        return np.log(StubPipeline().predict_proba(texts)) * 2.0
+
+
+class TopicSvmStub:
+    def decision_function(self, texts):
+        return np.log(StubPipeline().predict_topic_proba(texts))
+
+
+def test_decision_score_model_gives_per_topic_scores_not_probabilities() -> None:
+    aspects = analyze_aspects(
+        "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém", SvmStub(), None, topic_model=TopicSvmStub()
+    )
+    assert _pairs(aspects) == [(0, 2), (2, 0)]
+    for a in aspects:
+        assert a["score_type"] == "decision_score"
+        assert a["confidence"] is None and "probabilities" not in a
+        assert set(a["scores"]) == {"Negative", "Neutral", "Positive"}
+        assert max(a["scores"], key=a["scores"].get) == a["sentiment"]
+
+
+def test_decision_score_model_single_topic() -> None:
+    aspects = analyze_aspects("thầy dạy hay", SvmStub(), None, topic_model=TopicSvmStub())
+    assert len(aspects) == 1 and aspects[0]["topic_id"] == 0 and aspects[0]["score_type"] == "decision_score"
+
+
+def test_probability_model_reports_probability_score_type() -> None:
+    aspects = analyze_aspects("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém", StubPipeline(), None)
+    assert all(a["score_type"] == "probability" for a in aspects)

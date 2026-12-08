@@ -304,7 +304,8 @@ def test_apptest_phobert_shows_topic_and_svm_shows_hint() -> None:
     radios[0].set_value("svm").run()
     assert not at.exception
     texts = "\n".join([m.value for m in at.markdown] + [c.value for c in at.caption])
-    assert streamlit_app.TOPIC_SVM_HINT in texts
+    has_topic_svm = (PROJECT_ROOT / "models" / "candidates" / "svm_topic_baseline.joblib").is_file()
+    assert (streamlit_app.TOPIC_SVM_HINT in texts) == (not has_topic_svm)
 
 
 def test_build_topic_html_has_uncalibrated_note() -> None:
@@ -381,3 +382,34 @@ def test_apptest_multi_topic_comment_shows_topic_cards_in_order() -> None:
     assert "Kết quả theo chủ đề" in page
     assert any("Phân tích cả câu" in e.label for e in at.expander)
     assert page.index("Giảng viên") < page.index("Cơ sở vật chất")
+
+
+def test_build_aspect_card_html_decision_scores_are_signed_not_percent() -> None:
+    aspect = {
+        "topic_vi": "Giảng viên", "sentiment": "Positive", "sentiment_vi": "Tích cực", "text": "thầy dạy hay",
+        "confidence": None, "score_type": "decision_score",
+        "scores": {"Negative": -1.2, "Neutral": -0.8, "Positive": 0.65},
+    }
+    out = streamlit_app.build_aspect_card_html(aspect)
+    assert "+0.65" in out and "-1.20" in out and "-0.80" in out
+    assert "%</div>" not in out
+
+
+def test_build_topic_html_empty_without_probabilities() -> None:
+    assert streamlit_app.build_topic_html({"topic_vi": "Giảng viên", "topic_scores": {"Giảng viên": 1.0}}) == ""
+
+
+def test_apptest_svm_splits_multi_topic_comment() -> None:
+    if not (PROJECT_ROOT / "models" / "candidates" / "svm_topic_baseline.joblib").is_file():
+        pytest.skip("không có models/candidates/svm_topic_baseline.joblib")
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    if radios:
+        radios[0].set_value("svm").run()
+    at.text_area(key="live_input_text").set_value("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém").run()
+    assert not at.exception
+    page = "\n".join(m.value for m in at.markdown)
+    assert "Kết quả theo chủ đề" in page
+    assert page.index("Giảng viên") < page.index("Cơ sở vật chất")
+    assert "Decision Score" in page

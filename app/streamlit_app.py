@@ -25,7 +25,15 @@ import src.predict as _predict_mod
 importlib.reload(_preprocessing_mod)
 importlib.reload(_predict_mod)
 
-from src.predict import LABELS, LABELS_VI, load_model_artifacts, predict_comment, validate_metadata
+from src.predict import (
+    LABELS,
+    LABELS_VI,
+    TOPIC_SVM_RELATIVE_PATH,
+    load_model_artifacts,
+    load_topic_svm,
+    predict_comment,
+    validate_metadata,
+)
 
 APP_BRAND_NAME = "VietSense AI"
 APP_BRAND_SUBTITLE = "Phân loại Cảm xúc Tiếng Việt"
@@ -222,6 +230,16 @@ def get_cached_phobert_model(mtime: float = 0.0) -> tuple[object | None, dict[st
     return load_phobert_model()
 
 
+def _get_topic_svm_mtime() -> float:
+    path = PROJECT_ROOT / "models" / TOPIC_SVM_RELATIVE_PATH
+    return path.stat().st_mtime if path.is_file() else 0.0
+
+
+@st.cache_resource(show_spinner="Đang nạp mô hình chủ đề (Linear SVM)...")
+def get_cached_topic_svm(mtime: float = 0.0) -> object | None:
+    return load_topic_svm(PROJECT_ROOT / "models")
+
+
 def _get_artifact_mtime() -> float:
     """Return latest mtime of model metadata so cache auto-invalidates on retrain."""
     meta_file = PROJECT_ROOT / "models" / "metadata.json"
@@ -360,9 +378,14 @@ def run_live_prediction(
     pipeline: object,
     metadata: dict[str, Any],
     top_n_terms: int = 10,
+    topic_model: object | None = None,
 ) -> dict[str, Any]:
-    """Run live comment prediction with local TF-IDF attribution and safe score formatting."""
-    result = predict_comment(text=text, pipeline=pipeline, metadata=metadata)
+    """Run live comment prediction with local TF-IDF attribution and safe score formatting.
+
+    ``topic_model`` (TF-IDF + LinearSVC topic pipeline) adds topics / per-topic sentiment to the
+    TF-IDF models; PhoBERT uses its own topic head and ignores it.
+    """
+    result = predict_comment(text=text, pipeline=pipeline, metadata=metadata, topic_model=topic_model)
     explainable = hasattr(pipeline, "named_steps")
     if explainable:
         result["contributions"] = explain_local_tfidf_contributions(
@@ -846,9 +869,9 @@ def _render_top_header(model_name: str | None) -> None:
 
 def build_topic_html(result: dict[str, Any]) -> str:
     """HTML block with the predicted topic and bars for all 4 topics; ``""`` if no topic in result."""
-    if "topic_vi" not in result:
-        return ""
     probs = result.get("topic_probabilities") or {}
+    if "topic_vi" not in result or not probs:
+        return ""
     top = str(result["topic_vi"])
     rows: list[str] = []
     for name in TOPIC_ORDER:
@@ -914,23 +937,35 @@ def build_verdict_html(result: dict[str, Any]) -> str:
 
 
 def build_aspect_card_html(aspect: dict[str, Any]) -> str:
-    """One topic card: name, sentiment pill, clause text, and that topic's own 3 sentiment bars."""
+    """One topic card: name, sentiment pill, clause text, and that topic's own 3 sentiment bars
+    (probabilities in %, or signed decision scores for LinearSVC - never shown as %)."""
     label = aspect.get("sentiment", "Neutral")
     style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
-    probs = aspect.get("probabilities") or {label: float(aspect.get("confidence") or 0.0)}
+    is_decision = aspect.get("score_type") == "decision_score"
+    if is_decision:
+        values = dict(aspect.get("scores") or {})
+    else:
+        values = aspect.get("probabilities") or {label: float(aspect.get("confidence") or 0.0)}
+    max_abs = max([1.0] + [abs(float(v)) for v in values.values()])
     bars: list[str] = []
     for lbl in SENTIMENT_DISPLAY_ORDER:
-        if lbl not in probs:
+        if lbl not in values:
             continue
-        pct = float(probs[lbl]) * 100.0
+        val = float(values[lbl])
+        if is_decision:
+            width = max(8.0, min(100.0, ((val + max_abs * 1.15) / (2.3 * max_abs)) * 100.0))
+            shown = f"{val:+.2f}"
+        else:
+            width = max(4.0, min(100.0, val * 100.0))
+            shown = f"{val * 100.0:.1f}%"
         color = SENTIMENT_COLORS[lbl]
         strong = lbl == label
         bars.append(
             '<div class="vs-score-row">'
             f'<div class="vs-score-name">{SENTIMENT_STYLES[lbl]["label_vi"]}</div>'
             '<div class="vs-score-track"><div class="vs-score-fill" '
-            f'style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{color};opacity:{"1" if strong else "0.38"};"></div></div>'
-            f'<div class="vs-score-val" style="color:{color if strong else "#64748B"};">{pct:.1f}%</div>'
+            f'style="width:{width:.1f}%;background:{color};opacity:{"1" if strong else "0.38"};"></div></div>'
+            f'<div class="vs-score-val" style="color:{color if strong else "#64748B"};">{shown}</div>'
             "</div>"
         )
     return (
@@ -1051,8 +1086,14 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
         st.markdown(verdict_html, unsafe_allow_html=True)
     else:
         aspects = result.get("aspects") or []
+        note = (
+            '<div style="font-size:12px;color:#64748B;margin:-4px 0 10px 0;">'
+            "Linear SVM: số bên phải là decision score (càng lớn càng nghiêng về nhãn đó), không phải xác suất %.</div>"
+            if any(a.get("score_type") == "decision_score" for a in aspects)
+            else ""
+        )
         st.markdown(
-            '<div class="vs-section-label" style="margin:6px 0 10px 0;">Kết quả theo chủ đề</div>',
+            '<div class="vs-section-label" style="margin:6px 0 10px 0;">Kết quả theo chủ đề</div>' + note,
             unsafe_allow_html=True,
         )
         # Rows of two cards; cards in a row stretch to equal height.
@@ -1136,6 +1177,7 @@ def render_demo_page(
     phobert_pipeline: object | None = None,
     phobert_meta: dict[str, Any] | None = None,
     phobert_err: str | None = None,
+    topic_svm: object | None = None,
 ) -> None:
     """Render the single-page VietSense AI sentiment classification demo."""
     phobert_ready = phobert_pipeline is not None and phobert_meta is not None
@@ -1251,6 +1293,7 @@ def render_demo_page(
                 text=user_text,
                 pipeline=active_pipeline,
                 metadata=active_meta,
+                topic_model=None if active_pipeline is phobert_pipeline else topic_svm,
             )
         except ValueError as exc:
             st.warning(f"Đầu vào không hợp lệ: {exc}")
@@ -1260,7 +1303,8 @@ def render_demo_page(
             st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
             _render_prediction_results(winner_result)
             if (
-                active_pipeline is not phobert_pipeline
+                topic_svm is None
+                and active_pipeline is not phobert_pipeline
                 and getattr(phobert_pipeline, "has_topic", getattr(phobert_pipeline, "topic_head", None) is not None)
             ):
                 st.caption(TOPIC_SVM_HINT)
@@ -1287,6 +1331,7 @@ def main() -> None:
     winner_pipeline, winner_meta, winner_err = get_cached_winner_model(artifact_mtime)
     candidates, _ = get_cached_candidate_models(artifact_mtime)
     phobert_pipeline, phobert_meta, phobert_err = get_cached_phobert_model(_get_phobert_mtime())
+    topic_svm = get_cached_topic_svm(_get_topic_svm_mtime())
 
     render_demo_page(
         winner_pipeline=winner_pipeline,
@@ -1296,6 +1341,7 @@ def main() -> None:
         phobert_pipeline=phobert_pipeline,
         phobert_meta=phobert_meta,
         phobert_err=phobert_err,
+        topic_svm=topic_svm,
     )
 
 

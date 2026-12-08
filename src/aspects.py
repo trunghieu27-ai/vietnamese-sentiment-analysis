@@ -136,19 +136,41 @@ def split_clauses(text: str) -> list[str]:
     return merged
 
 
-def _aspect(topic_id: int, sentiment_proba: np.ndarray, text: str) -> dict[str, Any]:
-    sent_id = int(np.argmax(sentiment_proba))
-    return {
+def _aspect(topic_id: int, sentiment_scores: np.ndarray, text: str, score_type: str = "probability") -> dict[str, Any]:
+    """One aspect. Probabilistic models give ``probabilities`` + ``confidence``; decision-score
+    models (LinearSVC) give ``scores`` and ``confidence=None`` - never pseudo-probabilities."""
+    sent_id = int(np.argmax(sentiment_scores))
+    aspect: dict[str, Any] = {
         "topic_id": int(topic_id),
         "topic": TOPIC_LABELS[int(topic_id)],
         "topic_vi": TOPIC_VI[int(topic_id)],
         "sentiment_id": sent_id,
         "sentiment": LABELS[sent_id],
         "sentiment_vi": SENTIMENT_VI[sent_id],
-        "confidence": float(np.max(sentiment_proba)),
-        "probabilities": {LABELS[i]: float(p) for i, p in enumerate(sentiment_proba)},
-        "text": text,
+        "score_type": score_type,
     }
+    by_label = {LABELS[i]: float(v) for i, v in enumerate(sentiment_scores)}
+    if score_type == "probability":
+        aspect["confidence"] = float(np.max(sentiment_scores))
+        aspect["probabilities"] = by_label
+    else:
+        aspect["confidence"] = None
+        aspect["scores"] = by_label
+    aspect["text"] = text
+    return aspect
+
+
+def _sentiment_scores(pipeline: Any, texts: list[str]) -> tuple[np.ndarray, str]:
+    if hasattr(pipeline, "predict_proba"):
+        return np.asarray(pipeline.predict_proba(texts)), "probability"
+    return np.asarray(pipeline.decision_function(texts)), "decision_score"
+
+
+def _topic_scores(pipeline: Any, topic_model: Any, texts: list[str]) -> np.ndarray:
+    """Topic scores per text; only their argmax / ordering is used, so decision scores work too."""
+    if topic_model is not None:
+        return np.asarray(topic_model.decision_function(texts))
+    return np.asarray(pipeline.predict_topic_proba(texts))
 
 
 def assign_topics(clauses: list[str], topic_proba: np.ndarray) -> list[int]:
@@ -165,17 +187,21 @@ def assign_topics(clauses: list[str], topic_proba: np.ndarray) -> list[int]:
     return topics
 
 
-def analyze_aspects(text: str, pipeline: Any, prep_config: dict | None) -> list[dict[str, Any]]:
-    """List of ``{topic_id, topic, topic_vi, sentiment_id, sentiment, sentiment_vi, confidence,
-    probabilities, text}``; ``probabilities`` maps each sentiment label to that topic's probability.
+def analyze_aspects(
+    text: str, pipeline: Any, prep_config: dict | None, topic_model: Any | None = None
+) -> list[dict[str, Any]]:
+    """List of ``{topic_id, topic, topic_vi, sentiment_id, sentiment, sentiment_vi, score_type,
+    confidence, probabilities | scores, text}``.
 
-    ``text`` of each aspect is the original comment for a single-topic comment, otherwise the
-    joined clauses of that topic.
+    ``pipeline`` gives sentiment (``predict_proba``, else ``decision_function``). Topics come from
+    ``topic_model.decision_function`` when given (TF-IDF + LinearSVC), else from
+    ``pipeline.predict_topic_proba`` (PhoBERT). ``text`` of each aspect is the original comment for
+    a single-topic comment, otherwise the joined clauses of that topic.
     """
     cleaned = preprocess_from_config(text, prep_config)
     clauses = split_clauses(cleaned)
     if len(clauses) > 1:
-        topics = assign_topics(clauses, np.asarray(pipeline.predict_topic_proba(clauses)))
+        topics = assign_topics(clauses, _topic_scores(pipeline, topic_model, clauses))
     else:
         topics = [0] * len(clauses)
     groups: dict[int, list[str]] = {}
@@ -183,9 +209,10 @@ def analyze_aspects(text: str, pipeline: Any, prep_config: dict | None) -> list[
         groups.setdefault(topic, []).append(clause)
 
     if len(groups) <= 1:
-        sentence_topic = int(np.argmax(pipeline.predict_topic_proba([cleaned])[0]))
-        return [_aspect(sentence_topic, pipeline.predict_proba([cleaned])[0], text)]
+        sentence_topic = int(np.argmax(_topic_scores(pipeline, topic_model, [cleaned])[0]))
+        scores, score_type = _sentiment_scores(pipeline, [cleaned])
+        return [_aspect(sentence_topic, scores[0], text, score_type)]
 
     group_texts = [" , ".join(parts) for parts in groups.values()]
-    sent_proba = pipeline.predict_proba(group_texts)
-    return [_aspect(t, sent_proba[i], group_texts[i]) for i, t in enumerate(groups)]
+    scores, score_type = _sentiment_scores(pipeline, group_texts)
+    return [_aspect(t, scores[i], group_texts[i], score_type) for i, t in enumerate(groups)]

@@ -77,6 +77,7 @@ Test trong repo chia hai loại:
 - Train ra `models/phobert_mt`. Lệnh `--promote` copy sang `models/phobert` chỉ khi đạt ngưỡng cảm xúc trong `transformer.multitask.sentiment_gate`; trước đó bản cũ được sao lưu ở `models/phobert_v2`.
 - Pipeline có hai thuộc tính `has_topic` và `is_multitask`. Mọi nơi dùng chủ đề đều kiểm tra `has_topic`.
 - `src/aspects.py` (không phụ thuộc torch) tách câu thành vế, gán chủ đề cho từng vế rồi gộp theo chủ đề. Kết quả nằm trong `predict_comment()["aspects"]`.
+- Nhánh TF-IDF cũng tách được chủ đề nhờ `models/candidates/svm_topic_baseline.joblib` (TF-IDF + LinearSVC, tiền xử lý ML 1.0.0), nạp bằng `predict.load_topic_svm` và truyền qua `predict_comment(..., topic_model=...)`. Khi đó mỗi chủ đề có `score_type: "decision_score"` và `scores`, `confidence=None`: không giả lập xác suất.
 - Không chỉnh quy tắc tách vế dựa trên `data/augment/multi_topic_eval.csv`, vì đó là bộ đánh giá.
 - Các bộ câu thử và bộ đánh giá được liệt kê trong `transformer.protected_eval_files`; `load_train_augmentation` báo lỗi nếu dữ liệu bổ sung trùng với chúng.
 - `--promote` từ chối khi thiếu `model.safetensors`, và thay thư mục bằng cách đổi tên (`.new`/`.old`). Trên Windows hãy tắt app Streamlit trước khi promote.

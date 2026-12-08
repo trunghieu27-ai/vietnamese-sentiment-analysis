@@ -362,3 +362,66 @@ def test_cli_prints_per_topic_line(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
     assert main(["--text", "thầy dạy hay", "--model", str(model_dir)]) == 0
     assert "Theo chủ đề" in capsys.readouterr().out
+
+
+TOPIC_SENTENCES: list[tuple[str, int]] = [
+    ("giảng viên dạy hay", 0), ("thầy rất nhiệt tình", 0), ("môn học khó", 1), ("giáo trình đầy đủ", 1),
+    ("phòng học nóng", 2), ("cơ sở vật chất kém", 2), ("học phí cao", 3), ("căng tin bẩn", 3),
+]
+
+
+def _build_topic_svm() -> Pipeline:
+    pipe = Pipeline([
+        ("tfidf", build_tfidf_vectorizer({"analyzer": "word", "ngram_range": [1, 2], "min_df": 1})),
+        ("clf", LinearSVC(C=1.0, random_state=42)),
+    ])
+    return pipe.fit([t for t, _ in TOPIC_SENTENCES], [y for _, y in TOPIC_SENTENCES])
+
+
+MIXED_TEXT = "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém"
+
+
+def test_predict_comment_svm_with_topic_model_returns_topic_and_aspects() -> None:
+    result = predict_comment(
+        MIXED_TEXT,
+        pipeline=_build_trained_pipeline(LinearSVC(C=1.0, random_state=42)),
+        metadata=_valid_metadata("LinearSVC"),
+        topic_model=_build_topic_svm(),
+    )
+    assert result["topic_vi"] in {"Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác"}
+    assert result["topic_confidence"] is None and "topic_probabilities" not in result
+    assert set(result["topic_scores"]) == {"Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác"}
+    assert [a["topic_vi"] for a in result["aspects"]] == ["Giảng viên", "Cơ sở vật chất"]
+    assert all(a["score_type"] == "decision_score" and a["confidence"] is None for a in result["aspects"])
+
+
+def test_predict_comment_svm_without_topic_model_has_no_topic() -> None:
+    result = predict_comment(
+        MIXED_TEXT,
+        pipeline=_build_trained_pipeline(LinearSVC(C=1.0, random_state=42)),
+        metadata=_valid_metadata("LinearSVC"),
+    )
+    assert "topic_vi" not in result and "aspects" not in result
+
+
+def test_load_topic_svm(tmp_path: Path) -> None:
+    from src.predict import load_topic_svm
+
+    assert load_topic_svm(tmp_path) is None
+    (tmp_path / "candidates").mkdir()
+    joblib.dump(_build_topic_svm(), tmp_path / "candidates" / "svm_topic_baseline.joblib")
+    assert hasattr(load_topic_svm(tmp_path), "decision_function")
+
+
+def test_cli_svm_prints_topic_and_per_topic_lines(tmp_path: Path, capsys) -> None:
+    from src.predict import main
+
+    model_path, metadata_path = _save_artifacts(
+        tmp_path, _build_trained_pipeline(LinearSVC(C=1.0, random_state=42)), _valid_metadata("LinearSVC")
+    )
+    (tmp_path / "candidates").mkdir()
+    joblib.dump(_build_topic_svm(), tmp_path / "candidates" / "svm_topic_baseline.joblib")
+    assert main(["--text", MIXED_TEXT, "--model", str(model_path), "--metadata", str(metadata_path)]) == 0
+    out = capsys.readouterr().out
+    assert "Chủ đề" in out
+    assert "Theo chủ đề     : Giảng viên →" in out and "Cơ sở vật chất →" in out

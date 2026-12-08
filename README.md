@@ -235,6 +235,8 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 - Một số câu đối chứng chỉ có một chủ đề lại bị tách sai.
 - Đã xử lý (không làm thay đổi số liệu trên bộ đánh giá): dấu chấm dính liền chữ ("hay.phòng") giờ được tách; các cụm như "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", "phòng đào tạo" không còn bị tính là từ khóa cơ sở vật chất.
 
+Chế độ **Linear SVM** trong app và CLI cũng tách theo chủ đề, dùng mô hình chủ đề TF-IDF + Linear SVM (`models/candidates/svm_topic_baseline.joblib`, tạo ra khi chạy `src.dl.train_multitask`). Độ chính xác thấp hơn PhoBERT (chủ đề test Macro-F1 0.734 so với 0.798), và mỗi chủ đề chỉ có decision score, không có xác suất %.
+
 Chi tiết ở doc 04 §15.
 
 ---
