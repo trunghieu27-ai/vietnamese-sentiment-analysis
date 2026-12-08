@@ -203,3 +203,36 @@ Môi trường: RTX 4060 Laptop 8GB, torch 2.14.1+cu126, transformers 5.26.0, Vn
 - Bốn câu v1 sai giờ đều đúng: "trong trường thì không ai bằng thầy", "không ai bằng", "trong trường không có giảng viên nào dạy hay bằng thầy", "cô dạy thì chẳng có gì để phàn nàn". Không có câu chê đối chứng nào bị đoán thành khen.
 - **Giới hạn:** bộ thử chỉ có 20 câu, nên đây là tín hiệu định hướng, không có ý nghĩa thống kê. Câu thử số 0 và 1 khá gần với vài câu bổ sung ("ở trường này không ai bằng thầy"), nên bằng chứng cho khả năng tổng quát hoá chủ yếu đến từ hai câu có cách diễn đạt khác mà v1 từng sai (số 2 "không có giảng viên nào dạy hay bằng" và số 7 "chẳng có gì để phàn nàn"). Câu trung lập "lớp có bốn mươi bạn , không ai được miễn thi" vẫn bị đoán Negative ở cả v1 và v2.
 - Bản v1 được giữ tại `models/phobert_v1/` (gitignore) để so sánh hoặc quay lại.
+
+## 14. Phân loại chủ đề bằng đầu phân loại trên encoder đóng băng (run `run_20261208_093514`)
+
+Thiết kế: `docs/superpowers/specs/2026-12-08-topic-head-design.md` (cách D).
+
+**Cách làm**
+- Đóng băng toàn bộ PhoBERT cảm xúc v2. Mô hình chạy đúng một lượt và lấy ra hai thứ: logits cảm xúc và vector đặc trưng 768 chiều.
+- Train `StandardScaler + LogisticRegression` cho 4 chủ đề: Giảng viên, Chương trình học, Cơ sở vật chất, Khác.
+- Lưới thử 16 cấu hình: cách lấy vector (`<s>` hoặc trung bình các token) × C ∈ {0.01, 0.1, 1, 10} × trọng số lớp. Chọn theo Macro-F1 trên validation.
+- Artifact nằm ở `models/phobert_topic/` và được ghim vào sha256 của `models/phobert/model.safetensors`. Nếu mô hình cảm xúc được train lại thì đầu chủ đề cũ tự bị bỏ qua.
+- Dự đoán cảm xúc giữ nguyên: các dòng cảm xúc trong `reports/metrics.csv` không đổi sau thay đổi này.
+
+**Cấu hình được chọn:** token `<s>`, C = 1, không dùng trọng số lớp.
+
+**Kết quả** (`reports/topic_metrics.csv`; tập test chỉ chạy một lần, sau khi đã chọn xong)
+
+| Mô hình | Val Macro-F1 | Test Macro-F1 | Test Acc | F1 Giảng viên | F1 Chương trình | F1 Cơ sở vật chất | F1 Khác |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Đầu chủ đề trên encoder PhoBERT đóng băng | 0.748 | 0.711 | 0.842 | 0.912 | 0.668 | 0.862 | 0.401 |
+| TF-IDF + Linear SVM (mốc so sánh) | **0.751** | **0.737** | **0.862** | 0.922 | 0.702 | 0.916 | 0.408 |
+
+- **So sánh với SVM.** Paired bootstrap (head − SVM) trên test: ΔMacro-F1 = −0.026, CI 95% [−0.053, +0.001] (`significance.json` → `topic_head_vs_svm`). Cách D **không tốt hơn** TF-IDF + SVM.
+- **Lý do.** Encoder đã được fine-tune cho cảm xúc nên vector `<s>` chủ yếu mã hóa cảm xúc, còn chủ đề lại phụ thuộc nhiều vào từ khóa ("thầy", "phòng", "môn"), là thứ TF-IDF bắt rất tốt.
+- **Xác suất bị quá tự tin.** Ví dụ "căng tin trường đồ ăn ngon" bị gán Chương trình học với 61%, và nhiều câu có xác suất 99–100%. Xác suất chủ đề chưa được hiệu chỉnh.
+- **Một câu chỉ có một chủ đề.** "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém" chỉ ra một chủ đề duy nhất (Giảng viên 100%) và một cảm xúc (Tiêu cực). Xử lý câu nhiều chủ đề, bằng cách tách vế, là bước 2.
+- **Theo quy tắc chọn mô hình** (Macro-F1 trên validation), SVM chủ đề nhỉnh hơn (0.751 so với 0.748). Hướng tiếp theo có hai lựa chọn: dùng SVM cho chủ đề, hoặc chuyển sang cách A (fine-tune riêng một PhoBERT cho chủ đề).
+
+**Lệnh**
+
+```powershell
+.\.venv\Scripts\python.exe -m src.dl.train_topic --config configs/config.yaml   # vài phút; đặc trưng được cache trong data/processed
+.\.venv\Scripts\python.exe -m src.evaluate --config configs/config.yaml          # thêm reports/topic_metrics.csv
+```

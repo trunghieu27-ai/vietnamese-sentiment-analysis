@@ -186,6 +186,13 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 - Số câu test bị đoán sai: PhoBERT 177/3.166, Linear SVM 341/3.166.
 - **Câu khen dạng phủ định** ("trong trường thì không ai bằng thầy"): UIT-VSFC không có mẫu câu này, nên bản PhoBERT đầu tiên (v1) đoán Neutral. Bản hiện tại (v2) bổ sung 50 câu viết tay **chỉ vào train** (`data/augment/negated_praise_train.csv`: 40 câu khen phủ định + 10 câu chê đối chứng dạng "không ai …"). Kết quả trên bộ 20 câu thử riêng (`data/augment/negated_praise_probe.csv`, `reports/probe_negated_praise.json`): v1 đúng 75%, **v2 đúng 95%**, Linear SVM + regex đúng 40%. Trên test, v2 so với v1 chênh −0.003 Macro-F1, CI 95% [−0.017, +0.013], tức không có khác biệt có ý nghĩa. Xem doc 04 §13.
 
+### Phân loại chủ đề (thử nghiệm)
+
+- **Cách làm.** Một đầu phân loại chủ đề (Giảng viên / Chương trình học / Cơ sở vật chất / Khác) được đặt trên encoder đóng băng của PhoBERT cảm xúc. Mô hình chạy một lượt là ra cả cảm xúc lẫn chủ đề.
+- **Huấn luyện.** Chạy `python -m src.dl.train_topic --config configs/config.yaml`.
+- **Hiển thị.** App và `src.predict --model models/phobert` tự hiển thị chủ đề khi có `models/phobert_topic/`.
+- **Kết quả test.** Macro-F1 0.711, thấp hơn TF-IDF + SVM (0.737); paired bootstrap Δ −0.026, CI 95% [−0.053, +0.001]. Chi tiết ở doc 04 §14.
+
 ---
 
 ## 6. Kiểm thử tự động (Pytest)

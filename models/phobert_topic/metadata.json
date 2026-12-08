@@ -1,0 +1,32 @@
+{
+  "model_name": "PhoBERT topic head (frozen encoder)",
+  "task": "topic",
+  "run_id": "run_20261208_093514",
+  "label_mapping": {
+    "0": "lecturer",
+    "1": "training_program",
+    "2": "facility",
+    "3": "others"
+  },
+  "label_mapping_vi": {
+    "0": "Giảng viên",
+    "1": "Chương trình học",
+    "2": "Cơ sở vật chất",
+    "3": "Khác"
+  },
+  "sentiment_run_id": "run_20261207_161246_dl",
+  "sentiment_weights_sha256": "aa03224d7bcaa4964daef1b1f1f93c0481adca4189331f6ca00e113566d9f177",
+  "pooling": "cls",
+  "C": 1.0,
+  "class_weight": null,
+  "validation_metrics": {
+    "val_macro_f1": 0.7476403268906747,
+    "val_facility_f1": 0.8740740740740741,
+    "val_accuracy": 0.8622867972204674
+  },
+  "preprocessing_version": "phobert-1.0.0",
+  "train_rows": 11476,
+  "train_augmentation_rows": 50,
+  "git_commit": "c3d913e4dd242176c9c9e270ed9478dc9a271491",
+  "created_at": "2026-12-08T09:35:14"
+}

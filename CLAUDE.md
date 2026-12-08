@@ -71,6 +71,12 @@ Test trong repo chia hai loại:
 - Chạy lưới `class_weight × seeds` lấy từ config. Chọn cấu hình có Macro-F1 validation trung bình cao nhất, rồi chọn seed tốt nhất trong cấu hình đó, sau đó fit temperature.
 - Kết quả tách từ được cache ở `data/processed/phobert_seg_<split>.csv`. Cache chỉ hợp lệ khi khớp phiên bản tiền xử lý và danh sách câu.
 
+**Đầu phân loại chủ đề (`src/dl/topic_head.py`, `src/dl/train_topic.py`):**
+- Logistic Regression 4 lớp đặt trên vector `<s>` của encoder PhoBERT cảm xúc (đóng băng).
+- `TransformerSentimentPipeline.forward` cache lượt chạy gần nhất, nên cảm xúc và chủ đề dùng chung một lượt.
+- Artifact `models/phobert_topic/` được ghim bằng sha256 của `models/phobert/model.safetensors`. `load_transformer_pipeline` bỏ qua đầu chủ đề cũ, chỉ ghi cảnh báo chứ không báo lỗi.
+- Train lại mô hình cảm xúc thì phải chạy lại `src.dl.train_topic`.
+
 **Dữ liệu bổ sung chỉ cho train (`src/dl/augmentation.py`):**
 - Các file liệt kê trong `transformer.augment_train_files` chỉ được nối vào tập train.
 - Khi nạp, nếu có câu bổ sung nào (sau chuẩn hóa) trùng với validation hoặc test thì báo lỗi.
