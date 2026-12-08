@@ -33,7 +33,9 @@ TOPIC_KEYWORDS: dict[int, tuple[str, ...]] = {
         "căng tin", "giữ xe", "bãi xe"),
 }
 _CONNECTIVE_SPLIT = re.compile(r"\s+(?=(?:nhưng(?:\s+mà)?|tuy\s+nhiên)\b)")
-_SENTENCE_SPLIT = re.compile(r"\s*[.;!?]+(?:\s+|$)")
+# Sentence punctuation followed by whitespace/end, or glued to a following letter ("hay.phòng");
+# a following digit is left alone so decimals like "8.5" survive.
+_SENTENCE_SPLIT = re.compile(r"\s*[.;!?]+(?:\s+|$|(?=[^\W\d_]))")
 _COMMA_SPLIT = re.compile(r"\s*,\s*")
 _ONLY_PUNCT = re.compile(r"^[\W_]*$")
 _LEADING_CONNECTIVE_ONLY = re.compile(r"^(?:nhưng(?:\s+mà)?|tuy\s+nhiên|còn|song|và|mặc\s+dù|dù|tuy)$")
@@ -47,15 +49,30 @@ def _keyword_pattern(word: str) -> re.Pattern:
 _KEYWORD_PATTERNS = {t: [_keyword_pattern(w) for w in words] for t, words in TOPIC_KEYWORDS.items()}
 
 
+# Compounds whose head word is a facility keyword but whose meaning is not about facilities.
+# Written from general Vietnamese usage, not from the evaluation set.
+NON_FACILITY_PHRASES: tuple[str, ...] = (
+    "phòng đào tạo", "phòng công tác sinh viên", "bảng điểm", "bảng xếp hạng",
+    "bàn bạc", "bàn luận", "bàn giao", "mạng xã hội", "đèn đỏ", "đèn xanh",
+)
+_NON_FACILITY_PATTERNS = [_keyword_pattern(p) for p in NON_FACILITY_PHRASES]
+
+
 def keyword_topics(clause: str) -> set[int]:
-    """Topics whose keywords occur in ``clause``; 'phòng đào tạo' counts as Khác, not facility."""
+    """Topics whose keywords occur in ``clause``.
+
+    Facility keywords are matched after removing ``NON_FACILITY_PHRASES`` ("bảng điểm",
+    "phòng đào tạo", ...), so those compounds alone do not make a clause about facilities.
+    """
     text = clause.lower()
-    hits = {t for t, pats in _KEYWORD_PATTERNS.items() if any(p.search(text) for p in pats)}
-    if 3 in hits and re.search(r"(?<!\w)phòng đào tạo(?!\w)", text) and not re.search(
-        r"(?<!\w)phòng(?!\s+đào tạo)(?!\w)", text
-    ):
-        hits.discard(2)
-    return hits
+    facility_text = text
+    for pat in _NON_FACILITY_PATTERNS:
+        facility_text = pat.sub(" ", facility_text)
+    return {
+        t
+        for t, pats in _KEYWORD_PATTERNS.items()
+        if any(p.search(facility_text if t == 2 else text) for p in pats)
+    }
 
 
 def split_clauses(text: str) -> list[str]:

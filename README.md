@@ -227,10 +227,13 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 | Cơ sở vật chất (30 câu), cảm xúc | 100% | 90% | 43% |
 | Cơ sở vật chất (30 câu), chủ đề | 100% | — | — |
 
+- **Cần thận trọng với con số 100% của bộ câu thử cơ sở vật chất.** Cả 150 câu train lẫn 30 câu thử đều do Claude viết, cùng văn phong, và một số câu thử chỉ khác câu train vài từ. Hệ thống chỉ chặn câu trùng hoàn toàn, không chặn câu gần giống, nên bộ câu thử này đo khả năng nhớ mẫu nhiều hơn khả năng tổng quát. Muốn kiểm tra nghiêm túc cần câu thật do người khác viết.
+
 **Giới hạn.** Toàn bộ dữ liệu bổ sung và các bộ đánh giá đều do Claude viết, không phải phản hồi thật, và có kích thước nhỏ. Các lỗi còn gặp khi tách vế:
 - Câu nối bằng "và" mà không có dấu phẩy thì không được tách.
 - "Đăng ký học phần" hay bị gán nhầm sang Chương trình học.
 - Một số câu đối chứng chỉ có một chủ đề lại bị tách sai.
+- Đã xử lý (không làm thay đổi số liệu trên bộ đánh giá): dấu chấm dính liền chữ ("hay.phòng") giờ được tách; các cụm như "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", "phòng đào tạo" không còn bị tính là từ khóa cơ sở vật chất.
 
 Chi tiết ở doc 04 §15.
 

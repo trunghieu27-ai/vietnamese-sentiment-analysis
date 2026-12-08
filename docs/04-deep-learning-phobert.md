@@ -282,6 +282,7 @@ Thiết kế: `docs/superpowers/specs/2026-12-08-multitask-aspects-design.md`. P
   - Cảm xúc đúng: đa tác vụ 100%, v2 90%, SVM 43%.
   - Chủ đề đúng: đa tác vụ 100%.
 - **Bộ câu thử khen phủ định:** đa tác vụ 95%, bằng v2.
+- **Lưu ý về bộ câu thử cơ sở vật chất:** câu train và câu thử do cùng một người (Claude) viết, cùng văn phong; một số câu thử gần giống câu train (chỉ khác vài từ). Bộ lọc rò rỉ chỉ chặn câu trùng hoàn toàn sau chuẩn hóa. Vì vậy 100% là con số lạc quan, không nên coi là độ chính xác trên phản hồi thật.
 
 **Tách câu nhiều chủ đề** (`src/aspects.py`, đánh giá bằng `src/dl/aspect_eval.py`)
 - **Cách tách:**
@@ -306,6 +307,10 @@ Các lỗi còn lại (`reports/aspect_eval.csv`; chưa sửa, vì chỉnh quy t
 - **Vế ẩn chủ đề không theo sau vế trước**, ví dụ "ngồi trong đó nóng quá" thực ra nói về cơ sở vật chất.
 - **Vài câu đối chứng một chủ đề bị tách thành hai.**
 - **Cảm xúc của vế ngắn đôi khi sai**, ví dụ "giáo trình thì rất đầy đủ" bị đoán Tiêu cực vì nằm sau "nhưng".
+
+Sửa sau review (dựa trên ví dụ tự đặt, không dựa trên bộ đánh giá; số liệu bộ đánh giá đo lại không đổi):
+- Dấu `.;!?` dính liền chữ cái phía sau ("hay.phòng") được coi là chỗ ngắt câu; dính chữ số ("8.5") thì không.
+- `NON_FACILITY_PHRASES` ("phòng đào tạo", "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", …) bị bỏ qua khi so từ khóa Cơ sở vật chất. Trước đây "phòng đào tạo … máy chiếu hỏng" mất chủ đề Cơ sở vật chất; giờ giữ cả hai.
 
 Muốn cải thiện thì cần một bộ dev riêng (khác bộ đánh giá) để chỉnh quy tắc, hoặc dữ liệu thật có nhãn theo từng chủ đề để train một mô hình ABSA.
 

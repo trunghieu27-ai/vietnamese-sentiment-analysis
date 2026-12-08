@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.aspects import analyze_aspects, split_clauses
+from src.aspects import analyze_aspects, keyword_topics, split_clauses
 
 TOPIC_WORDS = {0: ("thầy", "cô", "giảng viên"), 1: ("môn", "giáo trình", "bài tập"), 2: ("phòng", "máy chiếu", "cơ sở vật chất")}
 POS = ("hay", "nhiệt tình", "tốt", "mát", "đầy đủ", "dễ hiểu")
@@ -90,3 +90,26 @@ def test_single_topic_sentence_uses_whole_sentence_prediction() -> None:
 def test_three_topics() -> None:
     aspects = analyze_aspects("môn học nặng , thầy dạy hay , phòng thì nóng .", StubPipeline(), None)
     assert [a["topic_id"] for a in aspects] == [1, 0, 2]
+
+
+def test_split_on_period_without_following_space() -> None:
+    assert split_clauses("thầy dạy hay.phòng học thì nóng") == ["thầy dạy hay", "phòng học thì nóng"]
+
+
+def test_decimal_point_is_not_a_sentence_break() -> None:
+    assert split_clauses("điểm trung bình 8.5 nhưng thầy chấm hơi khắt khe") == [
+        "điểm trung bình 8.5",
+        "nhưng thầy chấm hơi khắt khe",
+    ]
+
+
+def test_non_facility_compounds_do_not_count_as_facility() -> None:
+    for phrase in ("xem bảng điểm", "dùng mạng xã hội", "bàn bạc với nhóm", "vượt đèn đỏ"):
+        assert 2 not in keyword_topics(phrase), phrase
+    assert 2 in keyword_topics("bảng trong lớp bị mờ")
+    assert 2 in keyword_topics("mạng trong trường yếu")
+
+
+def test_phong_dao_tao_with_other_facility_word_keeps_facility() -> None:
+    hits = keyword_topics("phòng đào tạo trả lời chậm và máy chiếu hỏng")
+    assert {2, 3} <= hits
