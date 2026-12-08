@@ -13,6 +13,7 @@ import joblib
 from src.preprocessing import (
     PHOBERT_PREPROCESSING_VERSION,
     PREPROCESSING_VERSION,
+    TOPIC_LABELS,
     preprocess_from_config,
 )
 
@@ -242,7 +243,7 @@ def predict_comment(
     )
     run_id = resolved_metadata.get("run_id") if resolved_metadata else None
 
-    return {
+    result = {
         "input_text": text,
         "cleaned_text": cleaned,
         "label_id": pred_id,
@@ -253,6 +254,25 @@ def predict_comment(
         "score_type": score_type,
         "scores": scores,
         "confidence": confidence,
+    }
+    if getattr(resolved_pipeline, "topic_head", None) is not None:
+        result.update(_topic_fields(resolved_pipeline, cleaned))
+    return result
+
+
+def _topic_fields(pipeline: object, cleaned: str) -> dict[str, Any]:
+    """Topic id/labels/probabilities (%-free floats summing to 1) from a pipeline with a topic head."""
+    from src.dl.topic_head import TOPIC_IDS, TOPIC_LABELS_VI
+
+    proba = pipeline.predict_topic_proba([cleaned])[0]
+    topic_id = int(TOPIC_IDS[int(proba.argmax())])
+    probabilities = {TOPIC_LABELS_VI[t]: float(proba[i]) for i, t in enumerate(TOPIC_IDS)}
+    return {
+        "topic_id": topic_id,
+        "topic": TOPIC_LABELS[topic_id],
+        "topic_vi": TOPIC_LABELS_VI[topic_id],
+        "topic_probabilities": probabilities,
+        "topic_confidence": float(proba.max()),
     }
 
 
@@ -283,6 +303,9 @@ def _format_cli_output(result: dict[str, Any]) -> str:
             lines.append(f"  - {label_name:<8}: {score_val:+.4f}")
     else:
         lines.append("Điểm phân lớp   : Không khả dụng cho mô hình này")
+
+    if result.get("topic_vi"):
+        lines.append(f"Chủ đề          : {result['topic_vi']} ({result['topic_confidence'] * 100:.2f}%)")
 
     return "\n".join(lines)
 

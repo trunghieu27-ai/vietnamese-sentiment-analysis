@@ -261,3 +261,48 @@ def test_predict_module_imports_without_torch() -> None:
     )
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
+
+
+BASE_RESULT_KEYS = {
+    "input_text", "cleaned_text", "label_id", "label", "label_vi",
+    "model_name", "run_id", "score_type", "scores", "confidence",
+}
+TOPIC_RESULT_KEYS = {"topic_id", "topic", "topic_vi", "topic_probabilities", "topic_confidence"}
+
+
+def test_predict_comment_without_topic_unchanged(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("torch")
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    res = predict_comment("Giảng viên dạy hay", model_path=model_dir)
+    assert set(res) == BASE_RESULT_KEYS
+
+
+def test_predict_comment_includes_topic_fields(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("torch")
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    build_tiny_topic_artifact(model_dir)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    res = predict_comment("Giảng viên dạy hay", model_path=model_dir)
+    assert set(res) == BASE_RESULT_KEYS | TOPIC_RESULT_KEYS
+    assert res["topic_id"] in {0, 1, 2, 3}
+    assert res["topic"] in {"lecturer", "training_program", "facility", "others"}
+    assert set(res["topic_probabilities"]) == {"Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác"}
+    assert abs(sum(res["topic_probabilities"].values()) - 1.0) < 1e-6
+    assert res["topic_confidence"] == max(res["topic_probabilities"].values())
+
+
+def test_cli_prints_topic_line(tmp_path: Path, monkeypatch, capsys) -> None:
+    pytest.importorskip("torch")
+    from src.predict import main
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    build_tiny_topic_artifact(model_dir)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    assert main(["--text", "Giảng viên dạy hay", "--model", str(model_dir)]) == 0
+    assert "Chủ đề" in capsys.readouterr().out

@@ -106,3 +106,34 @@ def build_tiny_transformer_artifact(tmp_path: Path, temperature: float = 1.0) ->
     out = Path(tmp_path) / "phobert"
     save_transformer_artifacts(pipe, out, transformer_metadata(temperature=temperature))
     return out
+
+
+def build_tiny_topic_artifact(sentiment_dir: Path, weights_sha: str | None = None) -> Path:
+    """Fit a topic head on the tiny model's pooled features; save as ``<sentiment_dir>_topic``.
+
+    ``weights_sha`` overrides the pinned hash (pass a wrong value to simulate a stale head).
+    """
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    from src.dl.predictor import TransformerSentimentPipeline
+    from src.dl.topic_head import save_topic_head, select_topic_head, sha256_file
+
+    sentiment_dir = Path(sentiment_dir)
+    pipe = TransformerSentimentPipeline(
+        AutoModelForSequenceClassification.from_pretrained(sentiment_dir),
+        AutoTokenizer.from_pretrained(sentiment_dir),
+        FakeSegmenter(),
+        device="cpu",
+    )
+    texts = [s for s, _ in TINY_SENTENCES]
+    y = [i % 4 for i in range(len(texts))]
+    _, feats = pipe.forward(texts)
+    head, info = select_topic_head(feats, y, feats, y, grid={"C": [1.0], "class_weight": [None]})
+    topic_dir = sentiment_dir.parent / f"{sentiment_dir.name}_topic"
+    sha = weights_sha or sha256_file(sentiment_dir / "model.safetensors")
+    save_topic_head(
+        head,
+        topic_dir,
+        {"task": "topic", "run_id": "test-topic", "sentiment_weights_sha256": sha, "pooling": info["pooling"]},
+    )
+    return topic_dir

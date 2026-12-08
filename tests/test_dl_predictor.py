@@ -128,3 +128,44 @@ def test_features_empty_and_bad_pooling(tiny_pipe) -> None:
     assert tiny_pipe.features([], "cls").shape == (0, 32)
     with pytest.raises(ValueError):
         tiny_pipe.features(TEXTS, "max")
+
+
+# --- Task 4 (topic head): attaching a hash-pinned topic head on load ---------------------------
+
+
+def test_load_attaches_topic_head_when_hash_matches(tmp_path: Path) -> None:
+    from tests.dl_fixtures import build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    build_tiny_topic_artifact(model_dir)
+    pipe, _ = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
+    assert pipe.topic_head is not None
+    assert pipe.topic_metadata["task"] == "topic"
+    p = pipe.predict_topic_proba(TEXTS)
+    assert p.shape == (2, 4)
+    assert np.allclose(p.sum(1), 1.0, atol=1e-6)
+    assert pipe.predict_topic_proba([]).shape == (0, 4)
+
+
+def test_load_skips_stale_topic_head(tmp_path: Path) -> None:
+    from tests.dl_fixtures import build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    build_tiny_topic_artifact(model_dir, weights_sha="0" * 64)
+    pipe, _ = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
+    assert pipe.topic_head is None
+    assert pipe.predict(TEXTS).shape == (2,)
+    with pytest.raises(RuntimeError):
+        pipe.predict_topic_proba(TEXTS)
+
+
+def test_sentiment_identical_with_and_without_topic_head(tmp_path: Path) -> None:
+    from tests.dl_fixtures import build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    plain, _ = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
+    before = plain.predict_proba(TEXTS)
+    build_tiny_topic_artifact(model_dir)
+    with_topic, _ = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
+    assert with_topic.topic_head is not None
+    assert np.array_equal(with_topic.predict_proba(TEXTS), before)

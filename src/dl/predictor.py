@@ -62,6 +62,8 @@ class TransformerSentimentPipeline:
         self.temperature = float(temperature)
         self.batch_size = int(batch_size)
         self.classes_ = np.array([0, 1, 2])
+        self.topic_head = None
+        self.topic_metadata: dict[str, Any] | None = None
 
     def forward(self, texts: list[str]) -> tuple[np.ndarray, dict[str, np.ndarray]]:
         """One encoder pass: sentiment logits ``(n, 3)`` and pooled features ``{"cls", "mean"}`` ``(n, H)``.
@@ -120,6 +122,16 @@ class TransformerSentimentPipeline:
     def predict(self, texts: list[str]) -> np.ndarray:
         return self.logits(texts).argmax(axis=1).astype(int)
 
+    def predict_topic_proba(self, texts: list[str]) -> np.ndarray:
+        """Topic probabilities ``(n, 4)`` from the attached head (shares the cached forward pass)."""
+        if self.topic_head is None:
+            raise RuntimeError("Chưa gắn đầu phân loại chủ đề cho mô hình này")
+        texts = list(texts)
+        if not texts:
+            return np.zeros((0, 4), dtype=np.float64)
+        pooling = (self.topic_metadata or {}).get("pooling", "cls")
+        return self.topic_head.predict_proba(self.features(texts, pooling))
+
 
 def save_transformer_artifacts(pipeline: TransformerSentimentPipeline, output_dir: Path, metadata: dict) -> None:
     """Write model + tokenizer (``save_pretrained``) and ``metadata.json`` into ``output_dir``."""
@@ -134,8 +146,13 @@ def load_transformer_pipeline(
     model_dir: str | Path,
     segmenter=None,
     device: str | None = None,
+    topic_dir: str | Path | None = None,
 ) -> tuple[TransformerSentimentPipeline, dict[str, Any]]:
-    """Load a saved PhoBERT artifact directory and its validated metadata."""
+    """Load a saved PhoBERT artifact directory and its validated metadata.
+
+    A topic head in ``topic_dir`` (default: sibling ``<model_dir>_topic``) is attached only if it
+    is pinned to these exact weights; otherwise the pipeline is returned without topic.
+    """
     from src.predict import validate_metadata
 
     model_path = Path(model_dir)
@@ -163,4 +180,10 @@ def load_transformer_pipeline(
         temperature=float(metadata.get("temperature", 1.0)),
         device=device,
     )
+    from src.dl.topic_head import load_topic_head
+
+    topic_path = Path(topic_dir) if topic_dir is not None else model_path.parent / f"{model_path.name}_topic"
+    loaded_topic = load_topic_head(topic_path, model_path)
+    if loaded_topic is not None:
+        pipeline.topic_head, pipeline.topic_metadata = loaded_topic
     return pipeline, metadata
