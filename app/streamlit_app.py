@@ -71,13 +71,6 @@ PRESET_COMMENTS: list[tuple[str, str]] = [
     ("Nhiều chủ đề", "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém"),
 ]
 
-MIXED_STYLE: dict[str, str] = {
-    "label_vi": "Hỗn hợp",
-    "accent": "#7C3AED",
-    "bg": "#F5F3FF",
-    "border": "#DDD6FE",
-    "icon_svg": '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',
-}
 
 CLI_SETUP_COMMANDS = r"""
 .\.venv\Scripts\python.exe -m src.data_loader --config configs/config.yaml
@@ -771,9 +764,24 @@ def _inject_vietsense_css() -> None:
           .vs-aspect {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
-            border-left-width: 5px;
-            border-radius: 14px;
-            padding: 14px 16px;
+            border-top-width: 4px;
+            border-radius: 16px;
+            padding: 16px 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.05);
+          }
+          .vs-aspect-conf { margin-top: auto !important; padding-top: 12px; }
+
+          /* Cards side by side in st.columns: stretch to the same height */
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stVerticalBlock"],
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stElementContainer"],
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdown"],
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdown"] > div,
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"],
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"] > div {
+            height: 100%;
           }
           .vs-aspect-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
           .vs-aspect-topic { font-size: 15px; font-weight: 800; color: #0F172A; }
@@ -781,7 +789,7 @@ def _inject_vietsense_css() -> None:
             font-size: 13.5px; color: #475569; margin-top: 8px; line-height: 1.5;
             font-style: italic; word-break: break-word;
           }
-          .vs-aspect-conf { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+          .vs-aspect-conf { display: flex; align-items: center; gap: 8px; }
           .vs-aspect-conf .vs-score-track { height: 7px; }
           .vs-aspect-conf span { font-family: 'Fira Code', monospace; font-size: 11.5px; color: #64748B; white-space: nowrap; }
 
@@ -861,15 +869,6 @@ def build_topic_html(result: dict[str, Any]) -> str:
     )
 
 
-def overall_verdict(result: dict[str, Any]) -> dict[str, Any]:
-    """Headline verdict: 'Mixed' (Hỗn hợp) when per-topic sentiments disagree, else the sentence label."""
-    aspects = result.get("aspects") or []
-    if len({a.get("sentiment") for a in aspects}) >= 2:
-        return {"key": "Mixed", **MIXED_STYLE}
-    key = result.get("label", "Neutral")
-    return {"key": key, **SENTIMENT_STYLES.get(key, SENTIMENT_STYLES["Neutral"])}
-
-
 def _pill(text: str, style: dict[str, str]) -> str:
     return (
         f'<span class="vs-pill" style="background:{style["bg"]};border-color:{style["border"]};color:{style["accent"]};">'
@@ -878,84 +877,54 @@ def _pill(text: str, style: dict[str, str]) -> str:
 
 
 def build_verdict_html(result: dict[str, Any]) -> str:
-    """Full-width headline card: verdict, one-line explanation, confidence or topic count."""
-    verdict = overall_verdict(result)
-    model = html.escape(str(result.get("model_name", "")))
-    label = result.get("label", "Neutral")
-    sent_style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
-    conf = result.get("confidence")
-    conf_txt = f" ({float(conf) * 100:.1f}%)" if conf is not None else ""
+    """Full-width headline card (label, topic, confidence); ``""`` for multi-topic comments,
+    whose result is the per-topic cards instead."""
     aspects = result.get("aspects") or []
-
-    if verdict["key"] == "Mixed":
-        parts = " · ".join(
-            f'<b>{html.escape(str(a["topic_vi"]))}</b> '
-            + _pill(str(a["sentiment_vi"]), SENTIMENT_STYLES.get(a.get("sentiment"), SENTIMENT_STYLES["Neutral"]))
-            for a in aspects
-        )
-        sub = f"Bình luận vừa khen vừa chê ở các chủ đề khác nhau: {parts}"
-        foot = f'Cả câu (một nhãn): {html.escape(sent_style["label_vi"])}{conf_txt} · {model}'
-        meta = (
-            f'<div class="vs-verdict-big" style="color:{verdict["accent"]};">{len(aspects)}</div>'
-            '<div class="vs-verdict-meta-label">chủ đề</div>'
-        )
-    else:
-        topic = result.get("topic_vi")
-        if len(aspects) >= 2:
-            topics = ", ".join(html.escape(str(a["topic_vi"])) for a in aspects)
-            sub = f"Cùng một sắc thái ở {len(aspects)} chủ đề: {topics}."
-        elif topic:
-            sub = f"Chủ đề: <b>{html.escape(str(topic))}</b>"
-        else:
-            sub = "Cảm xúc chung của cả câu."
-        foot = f"{html.escape(str(label))} · {model}"
-        meta = (
-            f'<div class="vs-verdict-big" style="color:{verdict["accent"]};">{float(conf) * 100:.1f}%</div>'
-            '<div class="vs-verdict-meta-label">độ tin cậy</div>'
-            if conf is not None
-            else ""
-        )
+    if len(aspects) >= 2:
+        return ""
+    label = result.get("label", "Neutral")
+    style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
+    model = html.escape(str(result.get("model_name", "")))
+    conf = result.get("confidence")
+    topic = result.get("topic_vi")
+    sub = f"Chủ đề: <b>{html.escape(str(topic))}</b>" if topic else "Cảm xúc chung của cả câu."
+    meta = (
+        f'<div class="vs-verdict-big" style="color:{style["accent"]};">{float(conf) * 100:.1f}%</div>'
+        '<div class="vs-verdict-meta-label">độ tin cậy</div>'
+        if conf is not None
+        else ""
+    )
     return (
-        f'<div class="vs-verdict-hero" style="background:{verdict["bg"]};border-color:{verdict["border"]};">'
-        f'<div class="vs-verdict-icon" style="background:{verdict["accent"]};">'
+        f'<div class="vs-verdict-hero" style="background:{style["bg"]};border-color:{style["border"]};">'
+        f'<div class="vs-verdict-icon" style="background:{style["accent"]};">'
         '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" '
-        f'stroke-linecap="round" stroke-linejoin="round">{verdict["icon_svg"]}</svg></div>'
+        f'stroke-linecap="round" stroke-linejoin="round">{style["icon_svg"]}</svg></div>'
         '<div class="vs-verdict-body">'
         '<div class="vs-verdict-kicker">Kết quả phân tích</div>'
-        f'<div class="vs-verdict-title" style="color:{verdict["accent"]};">{html.escape(verdict["label_vi"])}</div>'
+        f'<div class="vs-verdict-title" style="color:{style["accent"]};">{html.escape(style["label_vi"])}</div>'
         f'<div class="vs-verdict-sub">{sub}</div>'
-        f'<div class="vs-verdict-foot">{foot}</div>'
+        f'<div class="vs-verdict-foot">{html.escape(str(label))} · {model}</div>'
         "</div>"
         f'<div class="vs-verdict-meta">{meta}</div>'
         "</div>"
     )
 
 
-def build_aspects_html(result: dict[str, Any]) -> str:
-    """One card per topic (sentiment pill, clause text, confidence); ``""`` unless 2+ aspects."""
-    aspects = result.get("aspects") or []
-    if len(aspects) < 2:
-        return ""
-    cards: list[str] = []
-    for a in aspects:
-        style = SENTIMENT_STYLES.get(a.get("sentiment", "Neutral"), SENTIMENT_STYLES["Neutral"])
-        pct = float(a.get("confidence") or 0.0) * 100.0
-        cards.append(
-            f'<div class="vs-aspect" style="border-left-color:{style["accent"]};">'
-            '<div class="vs-aspect-head">'
-            f'<span class="vs-aspect-topic">{html.escape(str(a["topic_vi"]))}</span>'
-            f'{_pill(str(a["sentiment_vi"]), style)}'
-            "</div>"
-            f'<div class="vs-aspect-text">“{html.escape(str(a.get("text", "")))}”</div>'
-            '<div class="vs-aspect-conf"><div class="vs-score-track">'
-            f'<div class="vs-score-fill" style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{style["accent"]};"></div>'
-            f"</div><span>{pct:.0f}%</span></div>"
-            "</div>"
-        )
+def build_aspect_card_html(aspect: dict[str, Any]) -> str:
+    """One topic card: name, sentiment pill, clause text, confidence bar."""
+    style = SENTIMENT_STYLES.get(aspect.get("sentiment", "Neutral"), SENTIMENT_STYLES["Neutral"])
+    pct = float(aspect.get("confidence") or 0.0) * 100.0
     return (
-        '<div class="vs-section-label" style="margin:4px 0 10px 0;">Theo chủ đề</div>'
-        f'<div class="vs-aspect-grid">{"".join(cards)}</div>'
-        '<div style="height:16px;"></div>'
+        f'<div class="vs-aspect" style="border-top-color:{style["accent"]};">'
+        '<div class="vs-aspect-head">'
+        f'<span class="vs-aspect-topic">{html.escape(str(aspect["topic_vi"]))}</span>'
+        f'{_pill(str(aspect["sentiment_vi"]), style)}'
+        "</div>"
+        f'<div class="vs-aspect-text">“{html.escape(str(aspect.get("text", "")))}”</div>'
+        '<div class="vs-aspect-conf"><div class="vs-score-track">'
+        f'<div class="vs-score-fill" style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{style["accent"]};"></div>'
+        f"</div><span>{pct:.0f}%</span></div>"
+        "</div>"
     )
 
 
@@ -1025,11 +994,22 @@ def _note_html(text: str) -> str:
 def _render_prediction_results(result: dict[str, Any]) -> None:
     """Verdict hero, per-topic cards, then sentence scores next to topic bars / key terms."""
     score_disp = result["score_display"]
-    st.markdown(build_verdict_html(result), unsafe_allow_html=True)
-
-    aspects_html = build_aspects_html(result)
-    if aspects_html:
-        st.markdown(aspects_html, unsafe_allow_html=True)
+    verdict_html = build_verdict_html(result)
+    if verdict_html:
+        st.markdown(verdict_html, unsafe_allow_html=True)
+    else:
+        aspects = result.get("aspects") or []
+        st.markdown(
+            '<div class="vs-section-label" style="margin:6px 0 10px 0;">Kết quả theo chủ đề</div>',
+            unsafe_allow_html=True,
+        )
+        # Rows of two, on the same column grid as the score cards below, so edges line up.
+        for start in range(0, len(aspects), 2):
+            cols = st.columns(2, gap="medium")
+            for col, aspect in zip(cols, aspects[start : start + 2]):
+                with col:
+                    st.markdown(build_aspect_card_html(aspect), unsafe_allow_html=True)
+        st.markdown('<div style="height:6px;"></div>', unsafe_allow_html=True)
 
     unit_label = html.escape(str(score_disp.get("unit", "Score")))
     note = _note_html(score_disp["warning"]) if score_disp.get("warning") else ""

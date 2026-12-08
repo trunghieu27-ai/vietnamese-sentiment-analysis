@@ -312,20 +312,11 @@ def test_build_topic_html_has_uncalibrated_note() -> None:
     assert streamlit_app.TOPIC_PROB_NOTE in streamlit_app.build_topic_html(result)
 
 
-def test_build_aspects_html_lists_each_topic_with_sentiment() -> None:
-    result = {
-        "topic_vi": "Giảng viên",
-        "aspects": [
-            {"topic_vi": "Giảng viên", "sentiment": "Positive", "sentiment_vi": "Tích cực", "text": "giảng viên dạy rất nhiệt tình", "confidence": 0.9},
-            {"topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực", "text": "nhưng cơ sở vật chất kém", "confidence": 0.8},
-        ],
-    }
-    out = streamlit_app.build_aspects_html(result)
-    assert "Theo chủ đề" in out
-    assert out.index("Giảng viên") < out.index("Cơ sở vật chất")
-    assert "Tích cực" in out and "Tiêu cực" in out and "nhưng cơ sở vật chất kém" in out
-    assert streamlit_app.build_aspects_html({"aspects": result["aspects"][:1]}) == ""
-    assert streamlit_app.build_aspects_html({}) == ""
+def test_build_aspect_card_html_shows_topic_sentiment_and_text() -> None:
+    aspect = {"topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực", "text": "nhưng cơ sở vật chất kém", "confidence": 0.8}
+    out = streamlit_app.build_aspect_card_html(aspect)
+    assert "Cơ sở vật chất" in out and "Tiêu cực" in out and "nhưng cơ sở vật chất kém" in out and "80%" in out
+    assert "<b>" not in streamlit_app.build_aspect_card_html(dict(aspect, text="<b>x</b>"))
 
 
 _MIXED_RESULT = {
@@ -341,38 +332,27 @@ _MIXED_RESULT = {
 }
 
 
-def test_overall_verdict_is_mixed_when_topics_disagree() -> None:
-    verdict = streamlit_app.overall_verdict(_MIXED_RESULT)
-    assert verdict["key"] == "Mixed"
-    assert verdict["label_vi"] == "Hỗn hợp"
+def test_no_mixed_verdict_anywhere() -> None:
+    assert not hasattr(streamlit_app, "MIXED_STYLE")
+    assert "Hỗn hợp" not in streamlit_app.build_verdict_html(_MIXED_RESULT)
 
 
-def test_overall_verdict_keeps_sentence_label_when_topics_agree() -> None:
-    agree = dict(_MIXED_RESULT, label="Positive", aspects=[dict(a, sentiment="Positive", sentiment_vi="Tích cực") for a in _MIXED_RESULT["aspects"]])
-    assert streamlit_app.overall_verdict(agree)["key"] == "Positive"
-    assert streamlit_app.overall_verdict({"label": "Neutral"})["key"] == "Neutral"
-
-
-def test_verdict_html_mixed_names_topics_and_whole_sentence_lean() -> None:
-    out = streamlit_app.build_verdict_html(_MIXED_RESULT)
-    assert "Hỗn hợp" in out
-    assert "Giảng viên" in out and "Cơ sở vật chất" in out
-    assert "Cả câu" in out and "Tiêu cực" in out and "97.2%" in out
+def test_verdict_card_hidden_for_multi_topic_comment() -> None:
+    assert streamlit_app.build_verdict_html(_MIXED_RESULT) == ""
 
 
 def test_verdict_html_single_topic_shows_topic_and_confidence() -> None:
     single = {"label": "Positive", "confidence": 0.91, "model_name": "PhoBERT", "topic_vi": "Giảng viên", "aspects": []}
     out = streamlit_app.build_verdict_html(single)
     assert "Tích cực" in out and "Giảng viên" in out and "91.0%" in out
-    assert "Hỗn hợp" not in out
 
 
 def test_verdict_html_escapes_text() -> None:
-    evil = dict(_MIXED_RESULT, model_name="<script>x</script>")
+    evil = {"label": "Positive", "confidence": 0.9, "aspects": [], "model_name": "<script>x</script>"}
     assert "<script>" not in streamlit_app.build_verdict_html(evil)
 
 
-def test_apptest_mixed_comment_shows_hon_hop() -> None:
+def test_apptest_multi_topic_comment_shows_topic_cards_in_order() -> None:
     pytest.importorskip("torch")
     if not (PROJECT_ROOT / "models" / "phobert" / "metadata.json").is_file():
         pytest.skip("không có artifact models/phobert")
@@ -385,5 +365,6 @@ def test_apptest_mixed_comment_shows_hon_hop() -> None:
     at.text_area(key="live_input_text").set_value("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém").run()
     assert not at.exception
     page = "\n".join(m.value for m in at.markdown)
-    assert "Hỗn hợp" in page
-    assert "Theo chủ đề" in page
+    assert "Hỗn hợp" not in page
+    assert "Kết quả theo chủ đề" in page
+    assert page.index("Giảng viên") < page.index("Cơ sở vật chất")
