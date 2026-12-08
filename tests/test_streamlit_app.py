@@ -79,7 +79,8 @@ def test_brand_constants_and_presets() -> None:
     assert streamlit_app.APP_BRAND_NAME == "VietSense AI"
     assert streamlit_app.APP_BRAND_SUBTITLE == "Phân loại Cảm xúc Tiếng Việt"
     assert "<svg" in streamlit_app.VIETSENSE_LOGO_SVG
-    assert len(streamlit_app.PRESET_COMMENTS) == 4
+    assert len(streamlit_app.PRESET_COMMENTS) == 5
+    assert any("nhưng" in text for _, text in streamlit_app.PRESET_COMMENTS)
 
 
 def test_missing_artifacts_handled_gracefully(tmp_path: Path) -> None:
@@ -285,8 +286,8 @@ def test_build_topic_html_lists_all_topics_and_top_one() -> None:
 
 def test_apptest_phobert_shows_topic_and_svm_shows_hint() -> None:
     pytest.importorskip("torch")
-    if not (PROJECT_ROOT / "models" / "phobert_topic" / "topic_head.joblib").is_file():
-        pytest.skip("không có artifact models/phobert_topic")
+    if not (PROJECT_ROOT / "models" / "phobert" / "metadata.json").is_file():
+        pytest.skip("không có artifact models/phobert")
     at = AppTest.from_file(str(APP_PATH), default_timeout=180)
     at.run()
     radios = [r for r in at.radio if r.key == "model_choice"]
@@ -325,3 +326,64 @@ def test_build_aspects_html_lists_each_topic_with_sentiment() -> None:
     assert "Tích cực" in out and "Tiêu cực" in out and "nhưng cơ sở vật chất kém" in out
     assert streamlit_app.build_aspects_html({"aspects": result["aspects"][:1]}) == ""
     assert streamlit_app.build_aspects_html({}) == ""
+
+
+_MIXED_RESULT = {
+    "label": "Negative",
+    "label_vi": "Tiêu cực",
+    "confidence": 0.972,
+    "model_name": "PhoBERT",
+    "topic_vi": "Giảng viên",
+    "aspects": [
+        {"topic_vi": "Giảng viên", "sentiment": "Positive", "sentiment_vi": "Tích cực", "text": "không ai bằng thầy", "confidence": 0.95},
+        {"topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực", "text": "nhưng cơ sở vật chất kém", "confidence": 0.9},
+    ],
+}
+
+
+def test_overall_verdict_is_mixed_when_topics_disagree() -> None:
+    verdict = streamlit_app.overall_verdict(_MIXED_RESULT)
+    assert verdict["key"] == "Mixed"
+    assert verdict["label_vi"] == "Hỗn hợp"
+
+
+def test_overall_verdict_keeps_sentence_label_when_topics_agree() -> None:
+    agree = dict(_MIXED_RESULT, label="Positive", aspects=[dict(a, sentiment="Positive", sentiment_vi="Tích cực") for a in _MIXED_RESULT["aspects"]])
+    assert streamlit_app.overall_verdict(agree)["key"] == "Positive"
+    assert streamlit_app.overall_verdict({"label": "Neutral"})["key"] == "Neutral"
+
+
+def test_verdict_html_mixed_names_topics_and_whole_sentence_lean() -> None:
+    out = streamlit_app.build_verdict_html(_MIXED_RESULT)
+    assert "Hỗn hợp" in out
+    assert "Giảng viên" in out and "Cơ sở vật chất" in out
+    assert "Cả câu" in out and "Tiêu cực" in out and "97.2%" in out
+
+
+def test_verdict_html_single_topic_shows_topic_and_confidence() -> None:
+    single = {"label": "Positive", "confidence": 0.91, "model_name": "PhoBERT", "topic_vi": "Giảng viên", "aspects": []}
+    out = streamlit_app.build_verdict_html(single)
+    assert "Tích cực" in out and "Giảng viên" in out and "91.0%" in out
+    assert "Hỗn hợp" not in out
+
+
+def test_verdict_html_escapes_text() -> None:
+    evil = dict(_MIXED_RESULT, model_name="<script>x</script>")
+    assert "<script>" not in streamlit_app.build_verdict_html(evil)
+
+
+def test_apptest_mixed_comment_shows_hon_hop() -> None:
+    pytest.importorskip("torch")
+    if not (PROJECT_ROOT / "models" / "phobert" / "metadata.json").is_file():
+        pytest.skip("không có artifact models/phobert")
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    if not radios:
+        pytest.skip("PhoBERT artifact không nạp được (thiếu Java/VnCoreNLP?)")
+    radios[0].set_value("phobert").run()
+    at.text_area(key="live_input_text").set_value("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém").run()
+    assert not at.exception
+    page = "\n".join(m.value for m in at.markdown)
+    assert "Hỗn hợp" in page
+    assert "Theo chủ đề" in page

@@ -67,8 +67,17 @@ PRESET_COMMENTS: list[tuple[str, str]] = [
     ("Tích cực", "Giảng viên dạy RẤT dễ hiểu và nhiệt tình!!!"),
     ("Tiêu cực", "Thầy dạy quá nhanh, bài giảng khó hiểu và không sát thực tế."),
     ("Trung lập", "Môn học này có 3 tín chỉ, học vào sáng thứ hai."),
-    ("Phủ định khen ngợi", "Trong trường thì không ai bằng thầy"),
+    ("Khen phủ định", "Trong trường thì không ai bằng thầy"),
+    ("Nhiều chủ đề", "Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém"),
 ]
+
+MIXED_STYLE: dict[str, str] = {
+    "label_vi": "Hỗn hợp",
+    "accent": "#7C3AED",
+    "bg": "#F5F3FF",
+    "border": "#DDD6FE",
+    "icon_svg": '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',
+}
 
 CLI_SETUP_COMMANDS = r"""
 .\.venv\Scripts\python.exe -m src.data_loader --config configs/config.yaml
@@ -410,8 +419,9 @@ def _inject_vietsense_css() -> None:
             color: #0F172A !important;
           }
 
-          .main .block-container {
-            max-width: 960px !important;
+          .main .block-container,
+          [data-testid="stMainBlockContainer"] {
+            max-width: 1040px !important;
             padding-top: 0.75rem !important;
             padding-bottom: 3rem !important;
             padding-left: 1.25rem !important;
@@ -599,7 +609,7 @@ def _inject_vietsense_css() -> None:
           }
 
           .vs-score-name {
-            width: 82px;
+            width: 120px;
             font-size: 13px;
             font-weight: 600;
             color: #0F172A;
@@ -720,6 +730,70 @@ def _inject_vietsense_css() -> None:
             background: #EEF2FF !important;
           }
 
+          /* Verdict hero */
+          .vs-verdict-hero {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            border: 1px solid;
+            border-radius: 18px;
+            padding: 20px 22px;
+            margin: 6px 0 16px 0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -10px rgba(15, 23, 42, 0.10);
+          }
+          .vs-verdict-hero .vs-verdict-icon { width: 56px; height: 56px; border-radius: 16px; }
+          .vs-verdict-body { flex: 1; min-width: 0; }
+          .vs-verdict-kicker {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+            text-transform: uppercase; color: #64748B;
+          }
+          .vs-verdict-hero .vs-verdict-title { font-size: 28px; margin-top: 2px; }
+          .vs-verdict-hero .vs-verdict-sub { font-size: 14px; color: #334155; margin-top: 6px; line-height: 1.5; }
+          .vs-verdict-foot { font-size: 12.5px; color: #64748B; margin-top: 6px; }
+          .vs-verdict-meta { text-align: right; flex-shrink: 0; }
+          .vs-verdict-big {
+            font-family: 'Fira Code', ui-monospace, monospace;
+            font-size: 26px; font-weight: 700; line-height: 1.1;
+          }
+          .vs-verdict-meta-label { font-size: 11.5px; color: #64748B; margin-top: 2px; }
+          .vs-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            border-radius: 999px; padding: 2px 10px; border: 1px solid;
+            font-size: 12.5px; font-weight: 700; white-space: nowrap;
+          }
+
+          /* Per-topic cards */
+          .vs-aspect-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+          }
+          .vs-aspect {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left-width: 5px;
+            border-radius: 14px;
+            padding: 14px 16px;
+          }
+          .vs-aspect-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+          .vs-aspect-topic { font-size: 15px; font-weight: 800; color: #0F172A; }
+          .vs-aspect-text {
+            font-size: 13.5px; color: #475569; margin-top: 8px; line-height: 1.5;
+            font-style: italic; word-break: break-word;
+          }
+          .vs-aspect-conf { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+          .vs-aspect-conf .vs-score-track { height: 7px; }
+          .vs-aspect-conf span { font-family: 'Fira Code', monospace; font-size: 11.5px; color: #64748B; white-space: nowrap; }
+
+          div[data-testid="stExpander"] details {
+            border: 1px solid #E2E8F0 !important; border-radius: 14px !important; background: #FFFFFF !important;
+          }
+
+          @media (max-width: 640px) {
+            .vs-verdict-hero { flex-wrap: wrap; }
+            .vs-verdict-meta { text-align: left; }
+          }
+
           .vs-footer {
             margin-top: 32px;
             padding-top: 16px;
@@ -778,8 +852,8 @@ def build_topic_html(result: dict[str, Any]) -> str:
             f"</div>"
         )
     return (
-        '<div style="border-top:1px solid #E2E8F0;margin-top:14px;padding-top:12px;">'
-        '<div class="vs-section-label" style="margin-bottom:6px;">Chủ đề</div>'
+        '<div>'
+        '<div class="vs-section-label" style="margin-bottom:6px;">Chủ đề của cả câu</div>'
         f'<div style="font-size:16px;font-weight:700;color:{TOPIC_COLOR};margin-bottom:10px;">'
         f"{html.escape(top)} · {float(result.get('topic_confidence', 0.0)) * 100:.1f}%</div>"
         f'{"".join(rows)}'
@@ -787,153 +861,210 @@ def build_topic_html(result: dict[str, Any]) -> str:
     )
 
 
+def overall_verdict(result: dict[str, Any]) -> dict[str, Any]:
+    """Headline verdict: 'Mixed' (Hỗn hợp) when per-topic sentiments disagree, else the sentence label."""
+    aspects = result.get("aspects") or []
+    if len({a.get("sentiment") for a in aspects}) >= 2:
+        return {"key": "Mixed", **MIXED_STYLE}
+    key = result.get("label", "Neutral")
+    return {"key": key, **SENTIMENT_STYLES.get(key, SENTIMENT_STYLES["Neutral"])}
+
+
+def _pill(text: str, style: dict[str, str]) -> str:
+    return (
+        f'<span class="vs-pill" style="background:{style["bg"]};border-color:{style["border"]};color:{style["accent"]};">'
+        f"{html.escape(text)}</span>"
+    )
+
+
+def build_verdict_html(result: dict[str, Any]) -> str:
+    """Full-width headline card: verdict, one-line explanation, confidence or topic count."""
+    verdict = overall_verdict(result)
+    model = html.escape(str(result.get("model_name", "")))
+    label = result.get("label", "Neutral")
+    sent_style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
+    conf = result.get("confidence")
+    conf_txt = f" ({float(conf) * 100:.1f}%)" if conf is not None else ""
+    aspects = result.get("aspects") or []
+
+    if verdict["key"] == "Mixed":
+        parts = " · ".join(
+            f'<b>{html.escape(str(a["topic_vi"]))}</b> '
+            + _pill(str(a["sentiment_vi"]), SENTIMENT_STYLES.get(a.get("sentiment"), SENTIMENT_STYLES["Neutral"]))
+            for a in aspects
+        )
+        sub = f"Bình luận vừa khen vừa chê ở các chủ đề khác nhau: {parts}"
+        foot = f'Cả câu (một nhãn): {html.escape(sent_style["label_vi"])}{conf_txt} · {model}'
+        meta = (
+            f'<div class="vs-verdict-big" style="color:{verdict["accent"]};">{len(aspects)}</div>'
+            '<div class="vs-verdict-meta-label">chủ đề</div>'
+        )
+    else:
+        topic = result.get("topic_vi")
+        if len(aspects) >= 2:
+            topics = ", ".join(html.escape(str(a["topic_vi"])) for a in aspects)
+            sub = f"Cùng một sắc thái ở {len(aspects)} chủ đề: {topics}."
+        elif topic:
+            sub = f"Chủ đề: <b>{html.escape(str(topic))}</b>"
+        else:
+            sub = "Cảm xúc chung của cả câu."
+        foot = f"{html.escape(str(label))} · {model}"
+        meta = (
+            f'<div class="vs-verdict-big" style="color:{verdict["accent"]};">{float(conf) * 100:.1f}%</div>'
+            '<div class="vs-verdict-meta-label">độ tin cậy</div>'
+            if conf is not None
+            else ""
+        )
+    return (
+        f'<div class="vs-verdict-hero" style="background:{verdict["bg"]};border-color:{verdict["border"]};">'
+        f'<div class="vs-verdict-icon" style="background:{verdict["accent"]};">'
+        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" '
+        f'stroke-linecap="round" stroke-linejoin="round">{verdict["icon_svg"]}</svg></div>'
+        '<div class="vs-verdict-body">'
+        '<div class="vs-verdict-kicker">Kết quả phân tích</div>'
+        f'<div class="vs-verdict-title" style="color:{verdict["accent"]};">{html.escape(verdict["label_vi"])}</div>'
+        f'<div class="vs-verdict-sub">{sub}</div>'
+        f'<div class="vs-verdict-foot">{foot}</div>'
+        "</div>"
+        f'<div class="vs-verdict-meta">{meta}</div>'
+        "</div>"
+    )
+
+
 def build_aspects_html(result: dict[str, Any]) -> str:
-    """Per-topic sentiment rows (topic · sentiment chip · clause text); ``""`` unless 2+ aspects."""
+    """One card per topic (sentiment pill, clause text, confidence); ``""`` unless 2+ aspects."""
     aspects = result.get("aspects") or []
     if len(aspects) < 2:
         return ""
-    rows: list[str] = []
+    cards: list[str] = []
     for a in aspects:
         style = SENTIMENT_STYLES.get(a.get("sentiment", "Neutral"), SENTIMENT_STYLES["Neutral"])
-        rows.append(
-            '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;">'
-            f'<div style="min-width:118px;font-weight:700;color:{TOPIC_COLOR};font-size:13.5px;">{html.escape(str(a["topic_vi"]))}</div>'
-            f'<span style="background:{style["bg"]};border:1px solid {style["border"]};color:{style["accent"]};'
-            'border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;">'
-            f'{html.escape(str(a["sentiment_vi"]))}</span>'
-            f'<div style="font-size:12.5px;color:#475569;">{html.escape(str(a.get("text", "")))}</div>'
+        pct = float(a.get("confidence") or 0.0) * 100.0
+        cards.append(
+            f'<div class="vs-aspect" style="border-left-color:{style["accent"]};">'
+            '<div class="vs-aspect-head">'
+            f'<span class="vs-aspect-topic">{html.escape(str(a["topic_vi"]))}</span>'
+            f'{_pill(str(a["sentiment_vi"]), style)}'
+            "</div>"
+            f'<div class="vs-aspect-text">“{html.escape(str(a.get("text", "")))}”</div>'
+            '<div class="vs-aspect-conf"><div class="vs-score-track">'
+            f'<div class="vs-score-fill" style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{style["accent"]};"></div>'
+            f"</div><span>{pct:.0f}%</span></div>"
             "</div>"
         )
     return (
-        '<div style="border-top:1px solid #E2E8F0;margin-top:14px;padding-top:12px;">'
-        '<div class="vs-section-label" style="margin-bottom:8px;">Theo chủ đề</div>'
-        f'{"".join(rows)}</div>'
+        '<div class="vs-section-label" style="margin:4px 0 10px 0;">Theo chủ đề</div>'
+        f'<div class="vs-aspect-grid">{"".join(cards)}</div>'
+        '<div style="height:16px;"></div>'
+    )
+
+
+def _build_score_bars(result: dict[str, Any]) -> str:
+    label = result["label"]
+    score_disp = result["score_display"]
+    rows = score_disp.get("rows") or []
+    is_prob = bool(score_disp.get("is_probability"))
+    if not rows:
+        return '<div style="font-size:13px;color:#64748B;">Không có điểm chi tiết.</div>'
+    max_abs = max(1.0, max(abs(float(r["value"])) for r in rows))
+    parts: list[str] = []
+    for row in rows:
+        lbl = row["label"]
+        val = float(row["value"])
+        col_hex = SENTIMENT_COLORS.get(lbl, "#4F46E5")
+        if is_prob:
+            pct = max(4.0, min(100.0, val))
+            is_strong = lbl == label
+        else:
+            pct = max(8.0, min(100.0, ((val + max_abs * 1.15) / (2.3 * max_abs)) * 100.0))
+            is_strong = val >= 0
+        parts.append(
+            f'<div class="vs-score-row">'
+            f'<div class="vs-score-name">{html.escape(row["label_vi"])}</div>'
+            f'<div class="vs-score-track"><div class="vs-score-fill" '
+            f'style="width:{pct:.1f}%;background:{col_hex};opacity:{"1" if is_strong else "0.38"};"></div></div>'
+            f'<div class="vs-score-val" style="color:{col_hex if is_strong else "#64748B"};">{html.escape(row["formatted"])}</div>'
+            f"</div>"
+        )
+    return "".join(parts)
+
+
+def _build_contributions(result: dict[str, Any]) -> str:
+    style = SENTIMENT_STYLES.get(result["label"], SENTIMENT_STYLES["Neutral"])
+    contrib_df: pd.DataFrame = result.get("contributions", pd.DataFrame())
+    if contrib_df.empty:
+        return (
+            '<div style="font-size:12.5px;color:#64748B;margin-top:6px;">'
+            "Không tìm thấy cụm từ nào khớp từ điển TF-IDF trong câu này.</div>"
+        )
+    chips: list[str] = []
+    for _, crow in contrib_df.head(8).iterrows():
+        contrib_val = float(crow["contribution"])
+        if contrib_val >= 0:
+            c_bg, c_border, c_color = style["bg"], style["border"], style["accent"]
+        else:
+            c_bg, c_border, c_color = "#F8FAFC", "#E2E8F0", "#64748B"
+        chips.append(
+            f'<span class="vs-chip" style="background:{c_bg};border-color:{c_border};">'
+            f'<span class="vs-chip-term">{html.escape(str(crow["term"]))}</span>'
+            f'<span class="vs-chip-weight" style="color:{c_color};">{contrib_val:+.2f}</span></span>'
+        )
+    return f'<div class="vs-chip-wrap">{"".join(chips)}</div>'
+
+
+def _note_html(text: str) -> str:
+    return (
+        '<div class="vs-note-box">'
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" '
+        'style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/>'
+        '<line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+        f"<span>{html.escape(text)}</span></div>"
     )
 
 
 def _render_prediction_results(result: dict[str, Any]) -> None:
-    """Render the clean 2-column VietSense AI result cards (Verdict + Scores/Tokens)."""
-    label = result["label"]
-    style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
+    """Verdict hero, per-topic cards, then sentence scores next to topic bars / key terms."""
     score_disp = result["score_display"]
+    st.markdown(build_verdict_html(result), unsafe_allow_html=True)
 
-    col_left, col_right = st.columns([5, 7], gap="medium")
+    aspects_html = build_aspects_html(result)
+    if aspects_html:
+        st.markdown(aspects_html, unsafe_allow_html=True)
 
-    with col_left:
-        cleaned_escaped = html.escape(result["cleaned_text"])
-        model_escaped = html.escape(str(result.get("model_name", "Linear SVM")))
-        note_html = ""
-        if score_disp.get("warning"):
-            note_html = (
-                '<div class="vs-note-box">'
-                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2" '
-                'style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/>'
-                '<line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
-                f'<span>{html.escape(score_disp["warning"])}</span></div>'
-            )
-
-        st.markdown(
-            f"""
-            <div class="vs-card">
-              <div class="vs-section-label">Kết quả dự đoán</div>
-              <div class="vs-verdict" style="background:{style['bg']};border-color:{style['border']};">
-                <div class="vs-verdict-icon" style="background:{style['accent']};">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{style['icon_svg']}</svg>
-                </div>
-                <div>
-                  <div class="vs-verdict-title" style="color:{style['accent']};">{style['label_vi']}</div>
-                  <div class="vs-verdict-sub">{label} · {model_escaped}</div>
-                </div>
-              </div>
-              <div style="font-size:12px;font-weight:600;color:#64748B;margin-bottom:6px;">
-                Sau tiền xử lý tiếng Việt:
-              </div>
-              <div class="vs-mono-box">{cleaned_escaped}</div>
-              {note_html}
-              {build_aspects_html(result) or build_topic_html(result)}
-            </div>
-            """,
-            unsafe_allow_html=True,
+    unit_label = html.escape(str(score_disp.get("unit", "Score")))
+    note = _note_html(score_disp["warning"]) if score_disp.get("warning") else ""
+    scores_card = (
+        '<div class="vs-card">'
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">'
+        '<div class="vs-section-label" style="margin-bottom:0;">Cảm xúc của cả câu</div>'
+        f'<span style="font-family:\'Fira Code\',monospace;font-size:11px;color:#64748B;border:1px solid #E2E8F0;'
+        f'padding:2px 8px;border-radius:6px;">{unit_label}</span></div>'
+        f"{_build_score_bars(result)}{note}</div>"
+    )
+    topic_html = build_topic_html(result)
+    if topic_html:
+        side_card = f'<div class="vs-card">{topic_html}</div>'
+    elif result.get("explainable", True):
+        side_card = (
+            '<div class="vs-card"><div class="vs-section-label" style="margin-bottom:4px;">'
+            "Từ / cụm từ ảnh hưởng mạnh nhất trong câu</div>"
+            f"{_build_contributions(result)}</div>"
         )
+    else:
+        side_card = ""
 
-    with col_right:
-        rows = score_disp.get("rows") or []
-        is_prob = bool(score_disp.get("is_probability"))
-        unit_label = html.escape(str(score_disp.get("unit", "Score")))
+    if side_card:
+        col_left, col_right = st.columns(2, gap="medium")
+        with col_left:
+            st.markdown(scores_card, unsafe_allow_html=True)
+        with col_right:
+            st.markdown(side_card, unsafe_allow_html=True)
+    else:
+        st.markdown(scores_card, unsafe_allow_html=True)
 
-        bars_html_parts: list[str] = []
-        if rows:
-            max_abs = max(1.0, max(abs(float(r["value"])) for r in rows))
-            for row in rows:
-                lbl = row["label"]
-                lbl_vi = html.escape(row["label_vi"])
-                val = float(row["value"])
-                fmt = html.escape(row["formatted"])
-                col_hex = SENTIMENT_COLORS.get(lbl, "#4F46E5")
-                if is_prob:
-                    pct = max(4.0, min(100.0, val))
-                    is_strong = lbl == label
-                else:
-                    pct = max(8.0, min(100.0, ((val + max_abs * 1.15) / (2.3 * max_abs)) * 100.0))
-                    is_strong = val >= 0
-                opacity = "1" if is_strong else "0.38"
-                val_color = col_hex if is_strong else "#64748B"
-                bars_html_parts.append(
-                    f'<div class="vs-score-row">'
-                    f'<div class="vs-score-name">{lbl_vi}</div>'
-                    f'<div class="vs-score-track"><div class="vs-score-fill" '
-                    f'style="width:{pct:.1f}%;background:{col_hex};opacity:{opacity};"></div></div>'
-                    f'<div class="vs-score-val" style="color:{val_color};">{fmt}</div>'
-                    f"</div>"
-                )
-        else:
-            bars_html_parts.append('<div style="font-size:13px;color:#64748B;">Không có điểm chi tiết.</div>')
-
-        contrib_df: pd.DataFrame = result.get("contributions", pd.DataFrame())
-        chips_html_parts: list[str] = []
-        if not contrib_df.empty:
-            for _, crow in contrib_df.head(8).iterrows():
-                term = html.escape(str(crow["term"]))
-                contrib_val = float(crow["contribution"])
-                if contrib_val >= 0:
-                    c_bg, c_border, c_color = style["bg"], style["border"], style["accent"]
-                else:
-                    c_bg, c_border, c_color = "#F8FAFC", "#E2E8F0", "#64748B"
-                chips_html_parts.append(
-                    f'<span class="vs-chip" style="background:{c_bg};border-color:{c_border};">'
-                    f'<span class="vs-chip-term">{term}</span>'
-                    f'<span class="vs-chip-weight" style="color:{c_color};">{contrib_val:+.2f}</span>'
-                    f"</span>"
-                )
-            chips_block = f'<div class="vs-chip-wrap">{"".join(chips_html_parts)}</div>'
-        else:
-            chips_block = (
-                '<div style="font-size:12.5px;color:#64748B;margin-top:6px;">'
-                "Không tìm thấy cụm từ nào khớp từ điển TF-IDF trong câu này.</div>"
-            )
-
-        if result.get("explainable", True):
-            contrib_section = (
-                '<div style="border-top:1px solid #E2E8F0;margin-top:16px;padding-top:14px;">'
-                '<div class="vs-section-label" style="margin-bottom:4px;">Từ / cụm từ ảnh hưởng mạnh nhất trong câu</div>'
-                f"{chips_block}</div>"
-            )
-        else:
-            contrib_section = ""
-
-        st.markdown(
-            f"""
-            <div class="vs-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-                <div class="vs-section-label" style="margin-bottom:0;">Điểm phân lớp theo 3 nhãn cảm xúc</div>
-                <span style="font-family:'Fira Code',monospace;font-size:11px;color:#64748B;border:1px solid #E2E8F0;padding:2px 8px;border-radius:6px;">{unit_label}</span>
-              </div>
-              {"".join(bars_html_parts)}
-              {contrib_section}
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    st.markdown('<div style="height:14px;"></div>', unsafe_allow_html=True)
+    with st.expander("Chi tiết kỹ thuật: văn bản sau tiền xử lý"):
+        st.markdown(f'<div class="vs-mono-box">{html.escape(result["cleaned_text"])}</div>', unsafe_allow_html=True)
 
 
 def _render_three_model_comparison(
@@ -1013,6 +1144,7 @@ def render_demo_page(
             <strong style="color:#059669;">Tích cực</strong>,
             <strong style="color:#D97706;">Trung lập</strong> hoặc
             <strong style="color:#E11D48;">Tiêu cực</strong>.
+            Bình luận nói về nhiều chủ đề (giảng viên, chương trình, cơ sở vật chất…) sẽ được phân tích riêng từng chủ đề.
           </p>
         </div>
         """,
@@ -1045,7 +1177,7 @@ def render_demo_page(
         st.info(f"PhoBERT chưa dùng được: {reason}. Đang dùng {winner_meta.get('model_name', 'Linear SVM')}.")
 
     if "live_input_text" not in st.session_state:
-        st.session_state["live_input_text"] = PRESET_COMMENTS[3][1]
+        st.session_state["live_input_text"] = PRESET_COMMENTS[4][1]
 
     with st.container(border=True):
         st.markdown(
@@ -1067,7 +1199,8 @@ def render_demo_page(
             "Nhập bình luận tiếng Việt cần phân tích:",
             key="live_input_text",
             height=108,
-            placeholder="Ví dụ: Giảng viên dạy rất dễ hiểu và nhiệt tình hỗ trợ sinh viên...",
+            placeholder="Ví dụ: Giảng viên dạy rất dễ hiểu nhưng phòng học hơi nóng...",
+            help="Nhấn Ctrl + Enter để phân tích ngay.",
         )
 
         trimmed = user_text.strip() if isinstance(user_text, str) else ""

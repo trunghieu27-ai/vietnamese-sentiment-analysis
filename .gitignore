@@ -21,3 +21,4 @@ models/phobert_topic/*
 models/phobert_mt/*
 !models/phobert_mt/metadata.json
 models/phobert_v2/
+.playwright-mcp/
