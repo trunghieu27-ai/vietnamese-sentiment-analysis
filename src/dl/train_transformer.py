@@ -291,7 +291,7 @@ def run_transformer_training(
 
     raw_splits = load_uit_vsfc(config=config)
     augment_files = [str(f) for f in (tcfg.get("augment_train_files") or [])]
-    augmentation = load_train_augmentation(augment_files, raw_splits)
+    augmentation = load_train_augmentation(augment_files, raw_splits, tcfg.get("protected_eval_files") or [])
     if len(augmentation):
         logger.info("Appending %d augmentation rows to train from %s", len(augmentation), augment_files)
     splits = load_segmented_splits(config, segmenter, apply_train_augmentation(raw_splits, augmentation))

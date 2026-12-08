@@ -24,8 +24,16 @@ def _match_key(text: str) -> str:
     return _TRAILING_PUNCT_RE.sub("", preprocess_from_config(str(text), PHOBERT_PREPROCESSING_CONFIG))
 
 
-def load_train_augmentation(paths: list[str | Path], splits: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Read + validate augmentation CSVs (sentence, sentiment, topic); reject overlap with val/test."""
+def load_train_augmentation(
+    paths: list[str | Path],
+    splits: dict[str, pd.DataFrame],
+    protected_paths: list[str | Path] | tuple = (),
+) -> pd.DataFrame:
+    """Read + validate augmentation CSVs (sentence, sentiment, topic).
+
+    Rejects any sentence that also appears (after normalization) in validation/test or in a
+    protected evaluation file (probe / multi-topic eval CSVs with a ``sentence`` column).
+    """
     frames = []
     for path in paths:
         df = pd.read_csv(path, keep_default_na=True)
@@ -38,6 +46,9 @@ def load_train_augmentation(paths: list[str | Path], splits: dict[str, pd.DataFr
     eval_keys = {
         _match_key(s): name for name in EVAL_SPLITS if name in splits for s in splits[name]["sentence"]
     }
+    for protected in protected_paths:
+        for s in pd.read_csv(protected)["sentence"]:
+            eval_keys.setdefault(_match_key(s), Path(protected).name)
     leaked = [(s, eval_keys[_match_key(s)]) for s in aug["sentence"] if _match_key(s) in eval_keys]
     if leaked:
         details = "; ".join(f"{s!r} ({split})" for s, split in leaked[:5])

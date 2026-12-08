@@ -104,10 +104,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 34.759300000587245,
-        "p95_total_ms": 34.938940000029106,
-        "median_ms_per_sample": 0.010978932407007974,
-        "p95_ms_per_sample": 0.011035672773224607,
+        "median_total_ms": 33.816899999692396,
+        "p95_total_ms": 39.94944000005489,
+        "median_ms_per_sample": 0.010681269740900947,
+        "p95_ms_per_sample": 0.012618269109303503,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -210,10 +210,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 34.29329999926267,
-        "p95_total_ms": 35.176479999609,
-        "median_ms_per_sample": 0.010831743524719733,
-        "p95_ms_per_sample": 0.011110701200129185,
+        "median_total_ms": 34.741000000394706,
+        "p95_total_ms": 36.25314000018989,
+        "median_ms_per_sample": 0.010973152242702055,
+        "p95_ms_per_sample": 0.01145077068862599,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -316,10 +316,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 34.48059999936959,
-        "p95_total_ms": 34.72170000022743,
-        "median_ms_per_sample": 0.010890903347874159,
-        "p95_ms_per_sample": 0.010967056222434438,
+        "median_total_ms": 34.53480000007403,
+        "p95_total_ms": 34.852459999819985,
+        "median_ms_per_sample": 0.010908022741653199,
+        "p95_ms_per_sample": 0.011008357548900817,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -423,10 +423,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 4846.231600000465,
-        "p95_total_ms": 4856.090920000497,
-        "median_ms_per_sample": 1.5307111813014733,
-        "p95_ms_per_sample": 1.5338253063804477,
+        "median_total_ms": 4816.813800000091,
+        "p95_total_ms": 4824.700859999393,
+        "median_ms_per_sample": 1.521419393556567,
+        "p95_ms_per_sample": 1.5239105685405538,
         "num_samples": 3166,
         "device": "cuda"
       }

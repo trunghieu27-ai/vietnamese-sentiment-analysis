@@ -269,6 +269,8 @@ Thiết kế: `docs/superpowers/specs/2026-12-08-multitask-aspects-design.md`. P
 - Chọn MT01, seed 42. Temperature: cảm xúc 1.31, chủ đề 1.29.
 - Mô hình đã được đưa lên `models/phobert`. Bản v2 được sao lưu ở `models/phobert_v2`.
 - MT01 chỉ vượt ngưỡng **sát nút** (hơn 0.0008).
+- Quy tắc ngưỡng được ưu tiên hơn quy tắc chung "val Macro-F1 cao nhất": val Macro-F1 cảm xúc của seed được chọn là 0.8791, thấp hơn v2 (0.8830). Đổi lại, mô hình có thêm đầu chủ đề.
+- `--promote` chỉ chạy khi có `model.safetensors`; bản sao lưu chỉ được coi là hợp lệ khi có trọng số. `src.evaluate` ghi so sánh với `models/phobert_v2` vào key `phobert_vs_v2` (chỉ báo cáo).
 
 **Kết quả test** (chỉ chạy một lần, sau khi đã chọn xong)
 - **Chủ đề:** Macro-F1 0.798, SVM 0.734. Bootstrap +0.065, CI 95% [0.041, 0.088].
@@ -287,7 +289,7 @@ Thiết kế: `docs/superpowers/specs/2026-12-08-multitask-aspects-design.md`. P
   - Tách trước "nhưng (mà)" và "tuy nhiên" khi các từ này nằm giữa vế.
   - "còn", "song", "và" chỉ tách khi đứng sau dấu phẩy, nên "phòng học còn bụi" (còn = vẫn) không bị tách.
 - **Cách gán chủ đề:**
-  - Mỗi vế lấy chủ đề có xác suất cao nhất của mô hình, nhưng chỉ xét các chủ đề có từ khóa xuất hiện trong vế (từ điển viết sẵn, không chỉnh theo bộ đánh giá).
+  - Mỗi vế lấy chủ đề có xác suất cao nhất của mô hình, nhưng chỉ xét các chủ đề có từ khóa xuất hiện trong vế (từ điển viết sẵn, không chỉnh theo kết quả đánh giá). **Lưu ý minh bạch:** trước khi viết từ điển, khoảng 15 dòng đầu của `multi_topic_eval.csv` đã được xem qua, nên từ điển không hoàn toàn "mù" với bộ đánh giá; số liệu dưới đây có thể hơi lạc quan.
   - Vế không có từ khóa thì lấy chủ đề của vế trước.
 - **Gộp:** các vế cùng chủ đề được gộp lại, rồi phân loại cảm xúc cho phần gộp. Câu chỉ có một nhóm chủ đề thì giữ nguyên dự đoán của cả câu.
 

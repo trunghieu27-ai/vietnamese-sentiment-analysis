@@ -13,6 +13,7 @@ Hai nhánh mô hình dùng chung phần dữ liệu, đánh giá và phục vụ
 
 Quy tắc chọn mô hình:
 - Luôn chọn theo **Macro-F1 trên validation**. Khi bằng điểm thì xét F1 của lớp Neutral, vì đây là lớp thiểu số.
+- Ngoại lệ, mô hình đa tác vụ: quy tắc ngưỡng (`transformer.multitask.sentiment_gate`) được ưu tiên hơn "Macro-F1 cảm xúc cao nhất". Mô hình đang dùng chỉ vượt ngưỡng 0.0008 và có val Macro-F1 cảm xúc thấp hơn v2 (0.8791 so với 0.8830); nó được chọn vì có thêm đầu chủ đề.
 - Chỉ `src/evaluate.py` được chạm vào tập test, và chỉ sau khi đã chọn xong mô hình.
 - Không chọn mô hình, ngưỡng hay dữ liệu bổ sung dựa trên số liệu test.
 
@@ -77,6 +78,9 @@ Test trong repo chia hai loại:
 - Pipeline có hai thuộc tính `has_topic` và `is_multitask`. Mọi nơi dùng chủ đề đều kiểm tra `has_topic`.
 - `src/aspects.py` (không phụ thuộc torch) tách câu thành vế, gán chủ đề cho từng vế rồi gộp theo chủ đề. Kết quả nằm trong `predict_comment()["aspects"]`.
 - Không chỉnh quy tắc tách vế dựa trên `data/augment/multi_topic_eval.csv`, vì đó là bộ đánh giá.
+- Các bộ câu thử và bộ đánh giá được liệt kê trong `transformer.protected_eval_files`; `load_train_augmentation` báo lỗi nếu dữ liệu bổ sung trùng với chúng.
+- `--promote` từ chối khi thiếu `model.safetensors`, và thay thư mục bằng cách đổi tên (`.new`/`.old`). Trên Windows hãy tắt app Streamlit trước khi promote.
+- `src.evaluate` so sánh mô hình hiện tại với `models/phobert_v2` (key `phobert_vs_v2` trong `significance.json`), chỉ để báo cáo.
 
 **(Cũ, cách D) Đầu phân loại chủ đề (`src/dl/topic_head.py`, `src/dl/train_topic.py`):**
 - Logistic Regression 4 lớp đặt trên vector `<s>` của encoder PhoBERT cảm xúc (đóng băng).

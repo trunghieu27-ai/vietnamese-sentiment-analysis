@@ -138,7 +138,7 @@ def run_topic_training(
 
     raw = splits if splits is not None else load_uit_vsfc(config=config)
     augment_files = [str(f) for f in (tcfg.get("augment_train_files") or [])]
-    augmentation = load_train_augmentation(augment_files, raw)
+    augmentation = load_train_augmentation(augment_files, raw, tcfg.get("protected_eval_files") or [])
     data = apply_train_augmentation(raw, augmentation)
 
     feats = {

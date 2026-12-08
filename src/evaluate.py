@@ -182,9 +182,9 @@ def paired_bootstrap_macro_f1(
     }
 
 
-def load_phobert_candidate(models_dir: str | Path) -> tuple[object, dict] | None:
-    """Load ``<models_dir>/phobert`` if present and torch is installed; never raises."""
-    model_dir = Path(models_dir) / "phobert"
+def load_phobert_candidate(models_dir: str | Path, name: str = "phobert") -> tuple[object, dict] | None:
+    """Load ``<models_dir>/<name>`` if present and torch is installed; never raises."""
+    model_dir = Path(models_dir) / name
     if not (model_dir / "metadata.json").is_file():
         return None
     if importlib.util.find_spec("torch") is None:
@@ -197,6 +197,22 @@ def load_phobert_candidate(models_dir: str | Path) -> tuple[object, dict] | None
     except Exception as exc:  # noqa: BLE001 - optional candidate must not break ML evaluation
         logger.warning("Could not load PhoBERT candidate from %s: %s", model_dir, exc)
         return None
+
+
+def previous_model_significance(previous, df_test: pd.DataFrame, y_test, current_pred) -> dict:
+    """Report-only paired bootstrap of the current PhoBERT vs the backed-up previous one (``models/phobert_v2``).
+
+    Never used to choose a model: selection happens on validation before promotion.
+    """
+    prev_pipeline, prev_meta = previous
+    prev_X = preprocess_texts(df_test["sentence"].tolist(), prev_meta.get("preprocessing_config"))
+    prev_pred = prev_pipeline.predict(prev_X)
+    return {
+        "metric": "test_macro_f1",
+        "previous_run_id": prev_meta.get("run_id"),
+        "report_only": True,
+        **paired_bootstrap_macro_f1(y_test, current_pred, prev_pred),
+    }
 
 
 def write_significance(path: str | Path, entries: dict) -> None:
@@ -554,6 +570,10 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
             topic_summary = topic_eval["summary"]
             if topic_eval["significance"] is not None:
                 significance["topic_head_vs_svm"] = topic_eval["significance"]
+
+        previous = load_phobert_candidate(models_dir, name="phobert_v2")
+        if previous is not None:
+            significance["phobert_vs_v2"] = previous_model_significance(previous, df_test, y_test, ph_test_pred)
 
         if significance:
             sig_path = reports_dir / "significance.json"

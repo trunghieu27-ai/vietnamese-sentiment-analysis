@@ -46,6 +46,10 @@ transformer:
   class_weight: [null, balanced]
   output_dir: models/phobert
   topic_output_dir: models/phobert_topic
+  protected_eval_files:  # never allowed in training data (leakage guard)
+    - data/augment/negated_praise_probe.csv
+    - data/augment/facility_probe.csv
+    - data/augment/multi_topic_eval.csv
   multitask:
     output_dir: models/phobert_mt
     topic_class_weight: [null, balanced]

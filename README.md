@@ -179,7 +179,8 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 - **Dữ liệu train.** Ngoài UIT-VSFC, train có thêm 50 câu khen phủ định và 150 câu cơ sở vật chất do Claude viết (`data/augment/`, chỉ thêm vào train).
 - **Huấn luyện và chọn mô hình:**
   - Lệnh: `python -m src.dl.train_multitask --config configs/config.yaml`, rồi `--promote` để thay mô hình chính.
-  - Chọn mô hình theo validation, với ngưỡng cảm xúc chốt trước khi train.
+  - Chọn mô hình theo validation, với ngưỡng cảm xúc chốt trước khi train (val Macro-F1 cảm xúc ≥ 0.8706).
+  - Lưu ý: quy tắc ngưỡng được ưu tiên hơn quy tắc "val Macro-F1 cao nhất" của dự án. Mô hình hiện tại chỉ vượt ngưỡng 0.0008, và val Macro-F1 cảm xúc của nó (0.879) thấp hơn v2 (0.883). Nó được chọn vì có thêm khả năng phân loại chủ đề, không phải vì cảm xúc tốt hơn.
   - Bản v2 (chỉ cảm xúc) được sao lưu ở `models/phobert_v2/`.
 
 **Cảm xúc** (`reports/metrics.csv`)
@@ -213,6 +214,10 @@ Dashboard tự phát hiện `models/phobert/` và cho chọn PhoBERT / Linear SV
 |---|---:|---:|---:|
 | Tách vế | **0.863** | **0.923** | **71%** |
 | Cả câu một chủ đề | 0.409 | 0.664 | 18% |
+| 15 câu đối chứng (một chủ đề): tách vế / cả câu | | | 87% / 93% |
+
+- "Cả câu một chủ đề" là **mức sàn**, không phải đối thủ ngang hàng: với câu có 2–3 chủ đề, cách này chắc chắn bỏ sót ít nhất một chủ đề.
+- Trên câu chỉ có một chủ đề, tách vế lại **kém hơn** cả câu (87% so với 93% đúng hoàn toàn), vì đôi khi tách thừa.
 
 **Bộ câu thử** (`reports/probe_*.json`)
 

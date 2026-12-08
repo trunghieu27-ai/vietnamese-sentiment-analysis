@@ -64,3 +64,15 @@ def test_legacy_single_head_has_no_topic(tmp_path: Path) -> None:
     pipe, _ = load_transformer_pipeline(build_tiny_transformer_artifact(tmp_path), segmenter=FakeSegmenter(), device="cpu")
     assert pipe.has_topic is False
     assert pipe.predict(TEXTS).shape == (2,)
+
+
+def test_multitask_metadata_with_single_head_weights_raises(tmp_path: Path) -> None:
+    """Committed metadata says multitask but local weights are the old single-head model."""
+    import json
+
+    art = build_tiny_transformer_artifact(tmp_path)
+    meta = json.loads((art / "metadata.json").read_text(encoding="utf-8"))
+    meta["architecture"] = "multitask"
+    (art / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(ValueError, match="đa tác vụ"):
+        load_transformer_pipeline(art, segmenter=FakeSegmenter(), device="cpu")

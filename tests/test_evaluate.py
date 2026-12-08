@@ -133,3 +133,29 @@ def test_evaluate_topic_uses_has_topic_flag(tmp_path: Path) -> None:
 
     out = evaluate_topic(Multitask(), None, None, df, df, tmp_path)
     assert out is not None and out["rows"][0]["test_accuracy"] == 1.0
+
+
+def test_load_phobert_candidate_named_previous_missing(tmp_path: Path) -> None:
+    assert load_phobert_candidate(tmp_path, name="phobert_v2") is None
+
+
+def test_previous_model_significance_compares_current_against_previous() -> None:
+    import numpy as np
+    import pandas as pd
+
+    from src.evaluate import previous_model_significance
+
+    class _Prev:
+        def predict(self, texts):
+            return np.array([0] * len(texts))
+
+    df_test = pd.DataFrame({"sentence": ["a", "b", "c", "d"]})
+    y_test = np.array([0, 1, 2, 0])
+    current = np.array([0, 1, 2, 0])
+    entry = previous_model_significance(
+        (_Prev(), {"preprocessing_config": None, "run_id": "run_prev"}), df_test, y_test, current
+    )
+    assert entry["metric"] == "test_macro_f1"
+    assert entry["previous_run_id"] == "run_prev"
+    assert entry["report_only"] is True
+    assert entry["delta"] > 0

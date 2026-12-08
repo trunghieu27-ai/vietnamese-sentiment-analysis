@@ -236,7 +236,7 @@ def run_multitask_training(
 
     raw = load_uit_vsfc(config=config)
     augment_files = [str(f) for f in (tcfg.get("augment_train_files") or [])]
-    augmentation = load_train_augmentation(augment_files, raw)
+    augmentation = load_train_augmentation(augment_files, raw, tcfg.get("protected_eval_files") or [])
     augmented = apply_train_augmentation(raw, augmentation)
     splits = load_segmented_splits(config, segmenter, augmented)
     ys_val = splits["validation"]["sentiment"].astype(int).to_numpy()
@@ -371,12 +371,38 @@ def promote_multitask(config: dict) -> bool:
     if not meta.get("gate", {}).get("promoted_eligible"):
         logger.warning("Mô hình đa tác vụ không qua ngưỡng cảm xúc; giữ nguyên %s", dst)
         return False
+    if not (src / "model.safetensors").is_file():
+        logger.warning("Thiếu trọng số %s; giữ nguyên %s", src / "model.safetensors", dst)
+        return False
     backup = dst.parent / f"{dst.name}_v2"
-    if dst.exists() and not backup.exists():
-        shutil.copytree(dst, backup)
-    if dst.exists():
-        shutil.rmtree(dst)
-    shutil.copytree(src, dst)
+    staged = dst.parent / f"{dst.name}.new"
+    old = dst.parent / f"{dst.name}.old"
+    try:
+        # A backup only counts if it holds weights; a partial one is rebuilt via a temp copy.
+        if dst.exists() and not (backup / "model.safetensors").is_file():
+            tmp_backup = dst.parent / f"{backup.name}.tmp"
+            shutil.rmtree(tmp_backup, ignore_errors=True)
+            shutil.copytree(dst, tmp_backup)
+            shutil.rmtree(backup, ignore_errors=True)
+            tmp_backup.rename(backup)
+        shutil.rmtree(staged, ignore_errors=True)
+        shutil.copytree(src, staged)
+        if dst.exists():
+            dst.rename(old)
+        try:
+            staged.rename(dst)
+        except OSError:
+            if old.exists() and not dst.exists():
+                old.rename(dst)  # roll back
+            raise
+        shutil.rmtree(old, ignore_errors=True)
+    except OSError as exc:
+        shutil.rmtree(staged, ignore_errors=True)
+        logger.error(
+            "Không thay được %s (%s). Hãy tắt app Streamlit hoặc tiến trình đang mở mô hình rồi chạy lại.",
+            dst, exc,
+        )
+        return False
     return True
 
 

@@ -205,7 +205,13 @@ def load_transformer_pipeline(
     if multitask:
         from src.dl.multitask import RobertaForMultiTask
 
-        model = RobertaForMultiTask.from_pretrained(model_path)
+        model, info = RobertaForMultiTask.from_pretrained(model_path, output_loading_info=True)
+        missing_heads = [k for k in info.get("missing_keys", []) if k.startswith(("classifier.", "topic_classifier."))]
+        if missing_heads:
+            raise ValueError(
+                "Metadata ghi mô hình đa tác vụ nhưng trọng số trên máy thiếu đầu phân loại "
+                f"({', '.join(sorted(missing_heads)[:3])}...); huấn luyện lại bằng python -m src.dl.train_multitask"
+            )
     else:
         model = AutoModelForSequenceClassification.from_pretrained(model_path)
     tokenizer = AutoTokenizer.from_pretrained(model_path)

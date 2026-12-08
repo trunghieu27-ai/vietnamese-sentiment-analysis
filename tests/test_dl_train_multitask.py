@@ -124,3 +124,35 @@ def test_load_model_from_plain_single_head_checkpoint(tmp_path: Path) -> None:
     assert model.config.num_topic_labels == 4
     assert model.topic_classifier.out_proj.out_features == 4
     assert model.classifier.out_proj.out_features == 3
+
+
+def test_promotion_refuses_without_weights_and_keeps_current(tmp_path: Path) -> None:
+    from src.dl.train_multitask import promote_multitask
+
+    _train(tmp_path, gate=0.0)
+    (tmp_path / "models" / "phobert_mt" / "model.safetensors").unlink()
+    current = tmp_path / "models" / "phobert"
+    current.mkdir(parents=True)
+    (current / "metadata.json").write_text('{"run_id": "old-v2"}', encoding="utf-8")
+    cfg = yaml.safe_load((tmp_path / "config.yaml").read_text(encoding="utf-8"))
+    assert promote_multitask(cfg) is False
+    assert json.loads((current / "metadata.json").read_text())["run_id"] == "old-v2"
+    assert not (tmp_path / "models" / "phobert_v2").exists()
+
+
+def test_promotion_does_not_trust_partial_backup_and_leaves_no_temp_dirs(tmp_path: Path) -> None:
+    from src.dl.train_multitask import promote_multitask
+
+    _train(tmp_path, gate=0.0)
+    current = tmp_path / "models" / "phobert"
+    current.mkdir(parents=True)
+    (current / "metadata.json").write_text('{"run_id": "old-v2"}', encoding="utf-8")
+    (current / "model.safetensors").write_bytes(b"v2-weights")
+    partial = tmp_path / "models" / "phobert_v2"
+    partial.mkdir()
+    (partial / "metadata.json").write_text('{"run_id": "partial"}', encoding="utf-8")  # no weights
+    cfg = yaml.safe_load((tmp_path / "config.yaml").read_text(encoding="utf-8"))
+    assert promote_multitask(cfg) is True
+    assert (partial / "model.safetensors").read_bytes() == b"v2-weights"
+    leftovers = [p.name for p in (tmp_path / "models").iterdir() if p.name.endswith((".new", ".old", ".tmp"))]
+    assert leftovers == []

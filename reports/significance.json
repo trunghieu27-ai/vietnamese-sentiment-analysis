@@ -24,9 +24,10 @@
     "p_value": 0.0,
     "n_resamples": 1000
   },
-  "phobert_mt_vs_v2": {
+  "phobert_vs_v2": {
     "metric": "test_macro_f1",
-    "note": "multitask (sentiment+topic, + facility augmentation) vs v2 sentiment-only; reporting only, not used for selection",
+    "previous_run_id": "run_20261207_161246_dl",
+    "report_only": true,
     "delta": -0.011157683775012694,
     "ci_low": -0.027907243388685853,
     "ci_high": 0.005691886812866104,
