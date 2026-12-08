@@ -18,3 +18,6 @@ models/phobert/*
 models/phobert_v1/
 models/phobert_topic/*
 !models/phobert_topic/metadata.json
+models/phobert_mt/*
+!models/phobert_mt/metadata.json
+models/phobert_v2/

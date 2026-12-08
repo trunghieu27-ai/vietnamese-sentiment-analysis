@@ -100,6 +100,7 @@ def load_segmented_splits(
             cached = pd.read_csv(cache, keep_default_na=False)
             if (
                 len(cached) == len(df)
+                and "topic" in cached.columns
                 and (cached["prep_version"] == PHOBERT_PREPROCESSING_VERSION).all()
                 and cached["sentence"].tolist() == df["sentence"].tolist()
             ):
@@ -112,6 +113,7 @@ def load_segmented_splits(
                 "sentence": df["sentence"].tolist(),
                 "sentence_seg": segmented,
                 "sentiment": df["sentiment"].astype(int).tolist(),
+                "topic": df["topic"].astype(int).tolist() if "topic" in df.columns else -1,
                 "prep_version": PHOBERT_PREPROCESSING_VERSION,
             }
         )
