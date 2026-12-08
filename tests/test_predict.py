@@ -306,3 +306,20 @@ def test_cli_prints_topic_line(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
     assert main(["--text", "Giảng viên dạy hay", "--model", str(model_dir)]) == 0
     assert "Chủ đề" in capsys.readouterr().out
+
+
+def test_predict_comment_topic_failure_keeps_sentiment(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("torch")
+    from src.dl.predictor import load_transformer_pipeline
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_topic_artifact, build_tiny_transformer_artifact
+
+    model_dir = build_tiny_transformer_artifact(tmp_path)
+    build_tiny_topic_artifact(model_dir)
+    pipe, meta = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
+
+    def boom(texts):
+        raise ValueError("sklearn incompatibility")
+
+    monkeypatch.setattr(pipe, "predict_topic_proba", boom)
+    res = predict_comment("Giảng viên dạy hay", pipeline=pipe, metadata=meta)
+    assert set(res) == BASE_RESULT_KEYS

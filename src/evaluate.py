@@ -111,11 +111,16 @@ def measure_latency(
             "num_samples": 0,
         }
 
+    # PhoBERT caches its last forward pass; clear it so every run measures real inference.
+    clear_cache = getattr(pipeline, "clear_forward_cache", lambda: None)
+
     for _ in range(max(0, warmup)):
+        clear_cache()
         _ = pipeline.predict(texts)
 
     total_times_ms: list[float] = []
     for _ in range(max(1, repeats)):
+        clear_cache()
         start = time.perf_counter()
         _ = pipeline.predict(texts)
         total_times_ms.append((time.perf_counter() - start) * 1000.0)
@@ -192,6 +197,19 @@ def load_phobert_candidate(models_dir: str | Path) -> tuple[object, dict] | None
     except Exception as exc:  # noqa: BLE001 - optional candidate must not break ML evaluation
         logger.warning("Could not load PhoBERT candidate from %s: %s", model_dir, exc)
         return None
+
+
+def write_significance(path: str | Path, entries: dict) -> None:
+    """Merge ``entries`` into ``significance.json``, keeping keys written by other scripts (e.g. v2 vs v1)."""
+    path = Path(path)
+    existing: dict = {}
+    if path.is_file():
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            existing = {}
+    existing.update(entries)
+    path.write_text(json.dumps(existing, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 TOPIC_METRICS_COLUMNS = [
@@ -538,7 +556,7 @@ def run_evaluation(config_path: str | Path = "configs/config.yaml") -> dict:
 
         if significance:
             sig_path = reports_dir / "significance.json"
-            sig_path.write_text(json.dumps(significance, indent=2, ensure_ascii=False), encoding="utf-8")
+            write_significance(sig_path, significance)
             phobert_paths["significance_json"] = str(sig_path)
 
     # Ensure error analysis uses the saved winning pipeline if not already evaluated in loop.

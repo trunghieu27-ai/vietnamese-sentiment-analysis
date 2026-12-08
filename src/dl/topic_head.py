@@ -136,6 +136,12 @@ def load_topic_head(topic_dir: str | Path, sentiment_dir: str | Path) -> tuple[P
         if not hasattr(head, "predict_proba"):
             logger.warning("Bỏ qua đầu chủ đề: artifact không có predict_proba")
             return None
+        if [int(c) for c in getattr(head, "classes_", [])] != TOPIC_IDS:
+            logger.warning("Bỏ qua đầu chủ đề: classes_ phải là %s", TOPIC_IDS)
+            return None
+        if metadata.get("pooling") not in ("cls", "mean"):
+            logger.warning("Bỏ qua đầu chủ đề: pooling không hợp lệ %r", metadata.get("pooling"))
+            return None
         return head, metadata
     except Exception as exc:  # noqa: BLE001 - optional component must never break sentiment
         logger.warning("Bỏ qua đầu chủ đề: %s", exc)

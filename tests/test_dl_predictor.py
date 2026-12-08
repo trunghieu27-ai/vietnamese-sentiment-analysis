@@ -169,3 +169,30 @@ def test_sentiment_identical_with_and_without_topic_head(tmp_path: Path) -> None
     with_topic, _ = load_transformer_pipeline(model_dir, segmenter=FakeSegmenter(), device="cpu")
     assert with_topic.topic_head is not None
     assert np.array_equal(with_topic.predict_proba(TEXTS), before)
+
+
+# --- Final review fixes ---------------------------------------------------------------------------
+
+
+def test_measure_latency_does_not_hit_forward_cache(tiny_pipe) -> None:
+    from src.evaluate import measure_latency
+
+    tiny_pipe.predict(TEXTS)  # prime the cache like run_evaluation does
+    calls = {"n": 0}
+    original = tiny_pipe.model.forward
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return original(*args, **kwargs)
+
+    tiny_pipe.model.forward = counting
+    measure_latency(tiny_pipe, TEXTS, warmup=1, repeats=3)
+    assert calls["n"] == 4
+
+
+def test_forward_cache_returns_read_only_arrays_and_distinct_texts_differ(tiny_pipe) -> None:
+    a = tiny_pipe.features(["giảng viên dạy hay"], "cls")
+    b = tiny_pipe.features(["phòng học nóng"], "cls")
+    assert not np.allclose(a, b)
+    with pytest.raises(ValueError):
+        tiny_pipe.logits(TEXTS)[0, 0] = 1.0

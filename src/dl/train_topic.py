@@ -44,6 +44,7 @@ from src.train import _get_git_commit, _json_safe
 logger = logging.getLogger(__name__)
 
 POOLINGS = ("cls", "mean")
+FEATURE_SCHEMA_VERSION = "last-layer-cls-mean-v1"
 FIT_SPLITS = ("train", "validation")
 
 
@@ -62,7 +63,14 @@ def _cached_features(
 
     The sidecar JSON pins the cache to the sentiment weights and the exact sentences.
     """
-    stamp = {"sentiment_weights_sha256": weights_sha, "n_rows": len(sentences), "sentences_sha256": _sentences_digest(sentences)}
+    stamp = {
+        "feature_schema": FEATURE_SCHEMA_VERSION,
+        "sentiment_weights_sha256": weights_sha,
+        "preprocessing_version": PHOBERT_PREPROCESSING_VERSION,
+        "max_length": int(pipeline.max_length),
+        "n_rows": len(sentences),
+        "sentences_sha256": _sentences_digest(sentences),
+    }
     paths = {p: processed_dir / f"phobert_feat_{split}_{p}.npy" for p in POOLINGS}
     sidecar = processed_dir / f"phobert_feat_{split}.json"
     if sidecar.is_file() and all(p.is_file() for p in paths.values()):
@@ -72,6 +80,7 @@ def _cached_features(
     cleaned = preprocess_texts(sentences, PHOBERT_PREPROCESSING_CONFIG)
     _, feats = pipeline.forward(cleaned)
     processed_dir.mkdir(parents=True, exist_ok=True)
+    sidecar.unlink(missing_ok=True)  # a crash mid-write must not leave a valid stamp on stale arrays
     for p, path in paths.items():
         np.save(path, feats[p])
     sidecar.write_text(json.dumps(stamp), encoding="utf-8")

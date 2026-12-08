@@ -77,3 +77,31 @@ def test_run_topic_training_tiny(tmp_path: Path) -> None:
     pipe._forward_cache = None
     run_topic_training(config_path, pipeline=pipe, sentiment_dir=sentiment_dir)
     assert calls["n"] == 0  # features came from the .npy cache
+
+
+def test_feature_cache_invalidated_by_preprocessing_version_and_max_length(tmp_path: Path, monkeypatch) -> None:
+    import src.dl.train_topic as train_topic
+
+    sentiment_dir = build_tiny_transformer_artifact(tmp_path)
+    config_path = _write_tiny_topic_project(tmp_path)
+    pipe, _ = load_transformer_pipeline(sentiment_dir, segmenter=FakeSegmenter(), device="cpu")
+    train_topic.run_topic_training(config_path, pipeline=pipe, sentiment_dir=sentiment_dir)
+
+    calls = {"n": 0}
+    original = pipe.model.forward
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return original(*args, **kwargs)
+
+    pipe.model.forward = counting
+    pipe.clear_forward_cache()
+    monkeypatch.setattr(train_topic, "PHOBERT_PREPROCESSING_VERSION", "phobert-9.9.9")
+    train_topic.run_topic_training(config_path, pipeline=pipe, sentiment_dir=sentiment_dir)
+    assert calls["n"] > 0
+
+    calls["n"] = 0
+    pipe.clear_forward_cache()
+    pipe.max_length = 64
+    train_topic.run_topic_training(config_path, pipeline=pipe, sentiment_dir=sentiment_dir)
+    assert calls["n"] > 0

@@ -304,3 +304,8 @@ def test_apptest_phobert_shows_topic_and_svm_shows_hint() -> None:
     assert not at.exception
     texts = "\n".join([m.value for m in at.markdown] + [c.value for c in at.caption])
     assert streamlit_app.TOPIC_SVM_HINT in texts
+
+
+def test_build_topic_html_has_uncalibrated_note() -> None:
+    result = {"topic_vi": "Khác", "topic_confidence": 0.9, "topic_probabilities": {"Khác": 0.9}}
+    assert streamlit_app.TOPIC_PROB_NOTE in streamlit_app.build_topic_html(result)

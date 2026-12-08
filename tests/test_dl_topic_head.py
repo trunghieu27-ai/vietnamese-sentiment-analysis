@@ -94,3 +94,21 @@ def test_load_missing_parts_returns_none(tmp_path: Path) -> None:
         json.dumps({"sentiment_weights_sha256": sha256_file(sentiment_dir / "model.safetensors")}), encoding="utf-8"
     )
     assert load_topic_head(topic_dir, sentiment_dir) is None
+
+
+def test_load_rejects_head_with_wrong_classes_or_pooling(tmp_path: Path) -> None:
+    sentiment_dir = tmp_path / "phobert"
+    sentiment_dir.mkdir()
+    weights = sentiment_dir / "model.safetensors"
+    weights.write_bytes(b"w")
+    rng = np.random.default_rng(3)
+    x = rng.normal(size=(30, 4))
+    y3 = np.repeat([0, 1, 2], 10)
+    head3, _ = select_topic_head({"cls": x, "mean": x}, y3, {"cls": x, "mean": x}, y3, grid={"C": [1.0]})
+    sha = sha256_file(weights)
+    save_topic_head(head3, tmp_path / "t3", {"sentiment_weights_sha256": sha, "pooling": "cls"})
+    assert load_topic_head(tmp_path / "t3", sentiment_dir) is None
+
+    head4, _ = _fit_tiny_head()
+    save_topic_head(head4, tmp_path / "tp", {"sentiment_weights_sha256": sha, "pooling": "max"})
+    assert load_topic_head(tmp_path / "tp", sentiment_dir) is None

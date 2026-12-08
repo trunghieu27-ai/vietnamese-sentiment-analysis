@@ -86,6 +86,7 @@ PHOBERT_DIR_PARTS: tuple[str, str] = ("models", "phobert")
 TOPIC_SVM_HINT = "Chọn PhoBERT để xem chủ đề của bình luận."
 TOPIC_ORDER: tuple[str, ...] = ("Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác")
 TOPIC_COLOR = "#4F46E5"
+TOPIC_PROB_NOTE = "Xác suất chủ đề chưa được hiệu chỉnh, thường cao quá mức thực tế."
 TFIDF_CONTRIB_COLUMNS: list[str] = ["term", "tfidf_weight", "class_coef", "contribution"]
 
 VIETSENSE_LOGO_SVG = """
@@ -781,7 +782,8 @@ def build_topic_html(result: dict[str, Any]) -> str:
         '<div class="vs-section-label" style="margin-bottom:6px;">Chủ đề</div>'
         f'<div style="font-size:16px;font-weight:700;color:{TOPIC_COLOR};margin-bottom:10px;">'
         f"{html.escape(top)} · {float(result.get('topic_confidence', 0.0)) * 100:.1f}%</div>"
-        f'{"".join(rows)}</div>'
+        f'{"".join(rows)}'
+        f'<div style="font-size:11.5px;color:#64748B;margin-top:6px;">{html.escape(TOPIC_PROB_NOTE)}</div></div>'
     )
 
 

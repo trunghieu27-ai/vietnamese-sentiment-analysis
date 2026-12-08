@@ -104,10 +104,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 39.474000000154774,
-        "p95_total_ms": 41.910079999979644,
-        "median_ms_per_sample": 0.012468098547111426,
-        "p95_ms_per_sample": 0.01323754895766887,
+        "median_total_ms": 35.08370000008654,
+        "p95_total_ms": 36.27156000002287,
+        "median_ms_per_sample": 0.01108139608341331,
+        "p95_ms_per_sample": 0.011456588755534704,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -210,10 +210,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 41.866499999969164,
-        "p95_total_ms": 58.223099999986516,
-        "median_ms_per_sample": 0.013223783954507,
-        "p95_ms_per_sample": 0.018390113708144824,
+        "median_total_ms": 34.47730000016236,
+        "p95_total_ms": 34.91243999997096,
+        "median_ms_per_sample": 0.010889861023424624,
+        "p95_ms_per_sample": 0.011027302590009778,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -316,10 +316,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 39.53660000001946,
-        "p95_total_ms": 42.854499999975815,
-        "median_ms_per_sample": 0.012487871130770519,
-        "p95_ms_per_sample": 0.013535849652550794,
+        "median_total_ms": 34.43539999989298,
+        "p95_total_ms": 34.61483999981283,
+        "median_ms_per_sample": 0.010876626658210037,
+        "p95_ms_per_sample": 0.010933303853383711,
         "num_samples": 3166,
         "device": "cpu"
       }
@@ -423,10 +423,10 @@
         ]
       },
       "latency": {
-        "median_total_ms": 0.0494000000799133,
-        "p95_total_ms": 0.06875000008221832,
-        "median_ms_per_sample": 1.560328492732574e-05,
-        "p95_ms_per_sample": 2.171509794131975e-05,
+        "median_total_ms": 4822.775399999955,
+        "p95_total_ms": 4841.633730000012,
+        "median_ms_per_sample": 1.5233024005053553,
+        "p95_ms_per_sample": 1.5292589166140278,
         "num_samples": 3166,
         "device": "cuda"
       }

@@ -106,3 +106,17 @@ def test_evaluate_topic_without_head_or_baseline(tmp_path: Path) -> None:
     out = evaluate_topic(_StubTopicPipeline(), None, None, df, df, tmp_path)
     assert [r["model_key"] for r in out["rows"]] == ["phobert_topic_head"]
     assert out["significance"] is None
+
+
+def test_write_significance_merges_existing_entries(tmp_path: Path) -> None:
+    import json
+
+    from src.evaluate import write_significance
+
+    path = tmp_path / "significance.json"
+    path.write_text(json.dumps({"phobert_v2_vs_v1": {"delta": -0.003}, "phobert_vs_svm": {"delta": 0.0}}), encoding="utf-8")
+    write_significance(path, {"phobert_vs_svm": {"delta": 0.11}, "topic_head_vs_svm": {"delta": -0.02}})
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["phobert_v2_vs_v1"] == {"delta": -0.003}
+    assert data["phobert_vs_svm"] == {"delta": 0.11}
+    assert data["topic_head_vs_svm"] == {"delta": -0.02}

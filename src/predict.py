@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -256,12 +257,15 @@ def predict_comment(
         "confidence": confidence,
     }
     if getattr(resolved_pipeline, "topic_head", None) is not None:
-        result.update(_topic_fields(resolved_pipeline, cleaned))
+        try:
+            result.update(_topic_fields(resolved_pipeline, cleaned))
+        except Exception as exc:  # noqa: BLE001 - optional topic must never break sentiment
+            logging.getLogger(__name__).warning("Bỏ qua chủ đề: %s", exc)
     return result
 
 
 def _topic_fields(pipeline: object, cleaned: str) -> dict[str, Any]:
-    """Topic id/labels/probabilities (%-free floats summing to 1) from a pipeline with a topic head."""
+    """Topic id/labels and per-topic probabilities (floats in [0, 1] summing to 1) from the topic head."""
     from src.dl.topic_head import TOPIC_IDS, TOPIC_LABELS_VI
 
     proba = pipeline.predict_topic_proba([cleaned])[0]

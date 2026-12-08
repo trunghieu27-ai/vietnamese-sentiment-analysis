@@ -102,8 +102,16 @@ class TransformerSentimentPipeline:
             np.concatenate(logit_chunks, axis=0),
             {"cls": np.concatenate(cls_chunks, axis=0), "mean": np.concatenate(mean_chunks, axis=0)},
         )
+        # Cached arrays are shared between callers: make them read-only so nobody corrupts the cache.
+        result[0].flags.writeable = False
+        for arr in result[1].values():
+            arr.flags.writeable = False
         self._forward_cache = (key, result)
         return result
+
+    def clear_forward_cache(self) -> None:
+        """Drop the cached forward pass (benchmarks must not time a cache hit)."""
+        self._forward_cache = None
 
     def features(self, texts: list[str], pooling: str) -> np.ndarray:
         """Pooled frozen-encoder features, shape ``(n, H)``; ``pooling`` is ``"cls"`` or ``"mean"``."""
