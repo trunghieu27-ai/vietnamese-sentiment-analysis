@@ -37,3 +37,22 @@ def test_run_probe_reports_per_row_and_per_label_accuracy(tmp_path: Path) -> Non
     assert summary["lr"]["accuracy"] == rows["lr_correct"].mean()
     assert set(summary["lr"]["accuracy_by_label"]) == {"Negative", "Neutral", "Positive"}
     assert summary["lr"]["model_name"] == "LR"
+
+
+def test_probe_reports_topic_when_pipeline_has_topic(tmp_path) -> None:
+    import pandas as pd
+
+    from src.dl.probe import run_probe
+    from tests.test_aspects import StubPipeline
+
+    class StubWithPredict(StubPipeline):
+        def predict(self, texts):
+            return self.predict_proba(texts).argmax(1)
+
+    csv = tmp_path / "probe.csv"
+    pd.DataFrame({"sentence": ["phòng học mát .", "thầy dạy hay ."], "sentiment": [2, 2], "topic": [2, 0]}).to_csv(
+        csv, index=False
+    )
+    rows, summary = run_probe(csv, {"stub": (StubWithPredict(), {})})
+    assert summary["stub"]["topic_accuracy"] == 1.0
+    assert rows["stub_topic_pred"].tolist() == ["facility", "lecturer"]

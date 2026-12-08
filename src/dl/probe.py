@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.preprocessing import LABELS, preprocess_texts
+from src.preprocessing import LABELS, TOPIC_LABELS, preprocess_texts
 
 
 def run_probe(
@@ -47,6 +47,13 @@ def run_probe(
                 for label in sorted(set(y_true.tolist()))
             },
         }
+        if "topic" in probe.columns and getattr(pipeline, "has_topic", False):
+            t_true = probe["topic"].astype(int).to_numpy()
+            t_pred = np.asarray(pipeline.predict_topic_proba(cleaned)).argmax(1)
+            rows[f"{key}_topic_pred"] = [TOPIC_LABELS[int(t)] for t in t_pred]
+            rows[f"{key}_topic_correct"] = t_pred == t_true
+            summary[key]["topic_accuracy"] = float((t_pred == t_true).mean())
+            summary[key]["joint_accuracy"] = float(((t_pred == t_true) & correct).mean())
     return rows, summary
 
 
