@@ -83,6 +83,9 @@ LINEAR_SVC_SCORE_NOTE = (
 
 PHOBERT_PROB_NOTE = "Xác suất đã hiệu chỉnh nhiệt độ (temperature scaling) trên tập validation."
 PHOBERT_DIR_PARTS: tuple[str, str] = ("models", "phobert")
+TOPIC_SVM_HINT = "Chọn PhoBERT để xem chủ đề của bình luận."
+TOPIC_ORDER: tuple[str, ...] = ("Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác")
+TOPIC_COLOR = "#4F46E5"
 TFIDF_CONTRIB_COLUMNS: list[str] = ["term", "tfidf_weight", "class_coef", "contribution"]
 
 VIETSENSE_LOGO_SVG = """
@@ -755,6 +758,33 @@ def _render_top_header(model_name: str | None) -> None:
     )
 
 
+def build_topic_html(result: dict[str, Any]) -> str:
+    """HTML block with the predicted topic and bars for all 4 topics; ``""`` if no topic in result."""
+    if "topic_vi" not in result:
+        return ""
+    probs = result.get("topic_probabilities") or {}
+    top = str(result["topic_vi"])
+    rows: list[str] = []
+    for name in TOPIC_ORDER:
+        pct = float(probs.get(name, 0.0)) * 100.0
+        is_top = name == top
+        rows.append(
+            f'<div class="vs-score-row">'
+            f'<div class="vs-score-name">{html.escape(name)}</div>'
+            f'<div class="vs-score-track"><div class="vs-score-fill" '
+            f'style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{TOPIC_COLOR};opacity:{"1" if is_top else "0.38"};"></div></div>'
+            f'<div class="vs-score-val" style="color:{TOPIC_COLOR if is_top else "#64748B"};">{pct:.1f}%</div>'
+            f"</div>"
+        )
+    return (
+        '<div style="border-top:1px solid #E2E8F0;margin-top:14px;padding-top:12px;">'
+        '<div class="vs-section-label" style="margin-bottom:6px;">Chủ đề</div>'
+        f'<div style="font-size:16px;font-weight:700;color:{TOPIC_COLOR};margin-bottom:10px;">'
+        f"{html.escape(top)} · {float(result.get('topic_confidence', 0.0)) * 100:.1f}%</div>"
+        f'{"".join(rows)}</div>'
+    )
+
+
 def _render_prediction_results(result: dict[str, Any]) -> None:
     """Render the clean 2-column VietSense AI result cards (Verdict + Scores/Tokens)."""
     label = result["label"]
@@ -794,6 +824,7 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
               </div>
               <div class="vs-mono-box">{cleaned_escaped}</div>
               {note_html}
+              {build_topic_html(result)}
             </div>
             """,
             unsafe_allow_html=True,
@@ -1060,6 +1091,11 @@ def render_demo_page(
         if winner_result is not None:
             st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
             _render_prediction_results(winner_result)
+            if (
+                active_pipeline is not phobert_pipeline
+                and getattr(phobert_pipeline, "topic_head", None) is not None
+            ):
+                st.caption(TOPIC_SVM_HINT)
             if compare_all and candidates:
                 _render_three_model_comparison(text=user_text, candidates=candidates)
 

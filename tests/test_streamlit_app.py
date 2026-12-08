@@ -264,3 +264,43 @@ def test_load_phobert_metadata_without_weights_gives_clear_hint(tmp_path: Path) 
     assert pipe is None and meta is None
     assert "Chưa có trọng số PhoBERT" in err
     assert "src.dl.train_transformer" in err
+
+
+# --- Topic display ---------------------------------------------------------------------------------
+
+
+def test_build_topic_html_lists_all_topics_and_top_one() -> None:
+    result = {
+        "topic_vi": "Cơ sở vật chất",
+        "topic_confidence": 0.7,
+        "topic_probabilities": {"Giảng viên": 0.2, "Chương trình học": 0.05, "Cơ sở vật chất": 0.7, "Khác": 0.05},
+    }
+    html_out = streamlit_app.build_topic_html(result)
+    assert "Chủ đề" in html_out
+    for name in ("Giảng viên", "Chương trình học", "Cơ sở vật chất", "Khác"):
+        assert name in html_out
+    assert "70.0%" in html_out
+    assert streamlit_app.build_topic_html({"label": "Positive"}) == ""
+
+
+def test_apptest_phobert_shows_topic_and_svm_shows_hint() -> None:
+    pytest.importorskip("torch")
+    if not (PROJECT_ROOT / "models" / "phobert_topic" / "topic_head.joblib").is_file():
+        pytest.skip("không có artifact models/phobert_topic")
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    if not radios:
+        pytest.skip("PhoBERT artifact không nạp được (thiếu Java/VnCoreNLP?)")
+    radios[0].set_value("phobert").run()
+    at.text_area(key="live_input_text").set_value("Phòng học nóng, máy chiếu hỏng").run()
+    assert not at.exception
+    page = "\n".join(m.value for m in at.markdown)
+    assert "Chủ đề" in page
+    assert "Cơ sở vật chất" in page
+
+    radios = [r for r in at.radio if r.key == "model_choice"]
+    radios[0].set_value("svm").run()
+    assert not at.exception
+    texts = "\n".join([m.value for m in at.markdown] + [c.value for c in at.caption])
+    assert streamlit_app.TOPIC_SVM_HINT in texts
