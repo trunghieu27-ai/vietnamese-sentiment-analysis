@@ -146,6 +146,7 @@ def _aspect(topic_id: int, sentiment_proba: np.ndarray, text: str) -> dict[str, 
         "sentiment": LABELS[sent_id],
         "sentiment_vi": SENTIMENT_VI[sent_id],
         "confidence": float(np.max(sentiment_proba)),
+        "probabilities": {LABELS[i]: float(p) for i, p in enumerate(sentiment_proba)},
         "text": text,
     }
 
@@ -165,7 +166,8 @@ def assign_topics(clauses: list[str], topic_proba: np.ndarray) -> list[int]:
 
 
 def analyze_aspects(text: str, pipeline: Any, prep_config: dict | None) -> list[dict[str, Any]]:
-    """List of ``{topic_id, topic, topic_vi, sentiment_id, sentiment, sentiment_vi, confidence, text}``.
+    """List of ``{topic_id, topic, topic_vi, sentiment_id, sentiment, sentiment_vi, confidence,
+    probabilities, text}``; ``probabilities`` maps each sentiment label to that topic's probability.
 
     ``text`` of each aspect is the original comment for a single-topic comment, otherwise the
     joined clauses of that topic.

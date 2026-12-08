@@ -520,7 +520,7 @@ def _inject_vietsense_css() -> None:
             border-radius: 16px;
             padding: 20px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.05);
-            height: 100%;
+            min-height: 100%;
           }
 
           .vs-section-label {
@@ -767,21 +767,24 @@ def _inject_vietsense_css() -> None:
             border-top-width: 4px;
             border-radius: 16px;
             padding: 16px 20px;
-            height: 100%;
+            min-height: 100%;
             display: flex;
             flex-direction: column;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.05);
           }
-          .vs-aspect-conf { margin-top: auto !important; padding-top: 12px; }
+          .vs-aspect-bars { margin-top: auto; padding-top: 14px; }
+          .vs-aspect-bars .vs-score-row:last-child { margin-bottom: 0; }
 
           /* Cards side by side in st.columns: stretch to the same height */
           [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stVerticalBlock"],
           [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stElementContainer"],
           [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdown"],
           [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdown"] > div,
-          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"],
-          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"] > div {
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"] {
             height: 100%;
+          }
+          [data-testid="stColumn"]:has(.vs-card, .vs-aspect) [data-testid="stMarkdownContainer"] {
+            margin-bottom: 0 !important;
           }
           .vs-aspect-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
           .vs-aspect-topic { font-size: 15px; font-weight: 800; color: #0F172A; }
@@ -911,9 +914,25 @@ def build_verdict_html(result: dict[str, Any]) -> str:
 
 
 def build_aspect_card_html(aspect: dict[str, Any]) -> str:
-    """One topic card: name, sentiment pill, clause text, confidence bar."""
-    style = SENTIMENT_STYLES.get(aspect.get("sentiment", "Neutral"), SENTIMENT_STYLES["Neutral"])
-    pct = float(aspect.get("confidence") or 0.0) * 100.0
+    """One topic card: name, sentiment pill, clause text, and that topic's own 3 sentiment bars."""
+    label = aspect.get("sentiment", "Neutral")
+    style = SENTIMENT_STYLES.get(label, SENTIMENT_STYLES["Neutral"])
+    probs = aspect.get("probabilities") or {label: float(aspect.get("confidence") or 0.0)}
+    bars: list[str] = []
+    for lbl in SENTIMENT_DISPLAY_ORDER:
+        if lbl not in probs:
+            continue
+        pct = float(probs[lbl]) * 100.0
+        color = SENTIMENT_COLORS[lbl]
+        strong = lbl == label
+        bars.append(
+            '<div class="vs-score-row">'
+            f'<div class="vs-score-name">{SENTIMENT_STYLES[lbl]["label_vi"]}</div>'
+            '<div class="vs-score-track"><div class="vs-score-fill" '
+            f'style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{color};opacity:{"1" if strong else "0.38"};"></div></div>'
+            f'<div class="vs-score-val" style="color:{color if strong else "#64748B"};">{pct:.1f}%</div>'
+            "</div>"
+        )
     return (
         f'<div class="vs-aspect" style="border-top-color:{style["accent"]};">'
         '<div class="vs-aspect-head">'
@@ -921,9 +940,7 @@ def build_aspect_card_html(aspect: dict[str, Any]) -> str:
         f'{_pill(str(aspect["sentiment_vi"]), style)}'
         "</div>"
         f'<div class="vs-aspect-text">“{html.escape(str(aspect.get("text", "")))}”</div>'
-        '<div class="vs-aspect-conf"><div class="vs-score-track">'
-        f'<div class="vs-score-fill" style="width:{max(4.0, min(100.0, pct)):.1f}%;background:{style["accent"]};"></div>'
-        f"</div><span>{pct:.0f}%</span></div>"
+        f'<div class="vs-aspect-bars">{"".join(bars)}</div>'
         "</div>"
     )
 
@@ -991,26 +1008,9 @@ def _note_html(text: str) -> str:
     )
 
 
-def _render_prediction_results(result: dict[str, Any]) -> None:
-    """Verdict hero, per-topic cards, then sentence scores next to topic bars / key terms."""
+def _render_sentence_cards(result: dict[str, Any]) -> None:
+    """Whole-sentence sentiment scores next to whole-sentence topic bars (PhoBERT) or key terms (SVM)."""
     score_disp = result["score_display"]
-    verdict_html = build_verdict_html(result)
-    if verdict_html:
-        st.markdown(verdict_html, unsafe_allow_html=True)
-    else:
-        aspects = result.get("aspects") or []
-        st.markdown(
-            '<div class="vs-section-label" style="margin:6px 0 10px 0;">Kết quả theo chủ đề</div>',
-            unsafe_allow_html=True,
-        )
-        # Rows of two, on the same column grid as the score cards below, so edges line up.
-        for start in range(0, len(aspects), 2):
-            cols = st.columns(2, gap="medium")
-            for col, aspect in zip(cols, aspects[start : start + 2]):
-                with col:
-                    st.markdown(build_aspect_card_html(aspect), unsafe_allow_html=True)
-        st.markdown('<div style="height:6px;"></div>', unsafe_allow_html=True)
-
     unit_label = html.escape(str(score_disp.get("unit", "Score")))
     note = _note_html(score_disp["warning"]) if score_disp.get("warning") else ""
     scores_card = (
@@ -1041,6 +1041,35 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
             st.markdown(side_card, unsafe_allow_html=True)
     else:
         st.markdown(scores_card, unsafe_allow_html=True)
+
+
+def _render_prediction_results(result: dict[str, Any]) -> None:
+    """Single topic: verdict card + sentence cards. Multi-topic: one card per topic (with its own
+    sentiment bars); the whole-sentence cards move into an expander."""
+    verdict_html = build_verdict_html(result)
+    if verdict_html:
+        st.markdown(verdict_html, unsafe_allow_html=True)
+    else:
+        aspects = result.get("aspects") or []
+        st.markdown(
+            '<div class="vs-section-label" style="margin:6px 0 10px 0;">Kết quả theo chủ đề</div>',
+            unsafe_allow_html=True,
+        )
+        # Rows of two cards; cards in a row stretch to equal height.
+        for start in range(0, len(aspects), 2):
+            cols = st.columns(2, gap="medium")
+            for col, aspect in zip(cols, aspects[start : start + 2]):
+                with col:
+                    st.markdown(build_aspect_card_html(aspect), unsafe_allow_html=True)
+        st.markdown('<div style="height:6px;"></div>', unsafe_allow_html=True)
+
+    multi_topic = not verdict_html
+    if multi_topic:
+        st.markdown('<div style="height:14px;"></div>', unsafe_allow_html=True)
+        with st.expander("Phân tích cả câu (một nhãn cho toàn bộ bình luận)"):
+            _render_sentence_cards(result)
+    else:
+        _render_sentence_cards(result)
 
     st.markdown('<div style="height:14px;"></div>', unsafe_allow_html=True)
     with st.expander("Chi tiết kỹ thuật: văn bản sau tiền xử lý"):

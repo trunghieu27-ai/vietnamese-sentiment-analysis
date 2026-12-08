@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from src.aspects import analyze_aspects, keyword_topics, split_clauses
 
@@ -129,3 +130,13 @@ def test_single_syllable_keywords_still_need_exact_diacritics() -> None:
 def test_typo_example_from_app_gives_two_aspects() -> None:
     clauses = split_clauses("trong trường thì không ai bằng thầy nhưng cở sở vật chất kém")
     assert [keyword_topics(c) for c in clauses] == [{0}, {2}]
+
+
+def test_each_aspect_carries_its_own_sentiment_probabilities() -> None:
+    for text in ("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém", "thầy dạy hay"):
+        for a in analyze_aspects(text, StubPipeline(), None):
+            probs = a["probabilities"]
+            assert set(probs) == {"Negative", "Neutral", "Positive"}
+            assert abs(sum(probs.values()) - 1.0) < 1e-6
+            assert max(probs, key=probs.get) == a["sentiment"]
+            assert probs[a["sentiment"]] == pytest.approx(a["confidence"])

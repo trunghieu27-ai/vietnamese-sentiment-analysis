@@ -312,11 +312,23 @@ def test_build_topic_html_has_uncalibrated_note() -> None:
     assert streamlit_app.TOPIC_PROB_NOTE in streamlit_app.build_topic_html(result)
 
 
-def test_build_aspect_card_html_shows_topic_sentiment_and_text() -> None:
-    aspect = {"topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực", "text": "nhưng cơ sở vật chất kém", "confidence": 0.8}
+def test_build_aspect_card_html_shows_topic_text_and_its_own_three_bars() -> None:
+    aspect = {
+        "topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực",
+        "text": "nhưng cơ sở vật chất kém", "confidence": 0.8,
+        "probabilities": {"Negative": 0.8, "Neutral": 0.15, "Positive": 0.05},
+    }
     out = streamlit_app.build_aspect_card_html(aspect)
-    assert "Cơ sở vật chất" in out and "Tiêu cực" in out and "nhưng cơ sở vật chất kém" in out and "80%" in out
+    assert "Cơ sở vật chất" in out and "nhưng cơ sở vật chất kém" in out
+    for label_vi, pct in (("Tích cực", "5.0%"), ("Trung lập", "15.0%"), ("Tiêu cực", "80.0%")):
+        assert label_vi in out and pct in out
+    assert out.index("Tích cực") < out.index("Trung lập") < out.index("Tiêu cực", out.index("Trung lập"))
     assert "<b>" not in streamlit_app.build_aspect_card_html(dict(aspect, text="<b>x</b>"))
+
+
+def test_build_aspect_card_html_without_probabilities_falls_back_to_confidence() -> None:
+    aspect = {"topic_vi": "Khác", "sentiment": "Neutral", "sentiment_vi": "Trung lập", "text": "x", "confidence": 0.7}
+    assert "70.0%" in streamlit_app.build_aspect_card_html(aspect)
 
 
 _MIXED_RESULT = {
@@ -367,4 +379,5 @@ def test_apptest_multi_topic_comment_shows_topic_cards_in_order() -> None:
     page = "\n".join(m.value for m in at.markdown)
     assert "Hỗn hợp" not in page
     assert "Kết quả theo chủ đề" in page
+    assert any("Phân tích cả câu" in e.label for e in at.expander)
     assert page.index("Giảng viên") < page.index("Cơ sở vật chất")
