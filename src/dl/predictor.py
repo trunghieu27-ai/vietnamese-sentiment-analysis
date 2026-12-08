@@ -63,19 +63,55 @@ class TransformerSentimentPipeline:
         self.batch_size = int(batch_size)
         self.classes_ = np.array([0, 1, 2])
 
-    def logits(self, texts: list[str]) -> np.ndarray:
-        """Raw (uncalibrated) logits, shape ``(n, 3)``."""
-        texts = list(texts)
-        if not texts:
-            return np.zeros((0, len(self.classes_)), dtype=np.float32)
-        segmented = self.segmenter.segment(texts)
-        chunks: list[np.ndarray] = []
+    def forward(self, texts: list[str]) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+        """One encoder pass: sentiment logits ``(n, 3)`` and pooled features ``{"cls", "mean"}`` ``(n, H)``.
+
+        ``cls`` is the last-layer hidden state of ``<s>`` (what the sentiment head reads);
+        ``mean`` is the attention-mask-weighted mean of the last layer. The last call is cached
+        (keyed on the exact text tuple) so predict / predict_proba / topic share one pass.
+        """
+        key = tuple(texts)
+        cached = getattr(self, "_forward_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+
+        hidden_size = int(self.model.config.hidden_size)
+        if not key:
+            empty = np.zeros((0, hidden_size), dtype=np.float32)
+            result = (np.zeros((0, len(self.classes_)), dtype=np.float32), {"cls": empty, "mean": empty.copy()})
+            self._forward_cache = (key, result)
+            return result
+
+        segmented = self.segmenter.segment(list(key))
+        logit_chunks: list[np.ndarray] = []
+        cls_chunks: list[np.ndarray] = []
+        mean_chunks: list[np.ndarray] = []
         with torch.inference_mode():
             for start in range(0, len(segmented), self.batch_size):
                 batch = encode(self.tokenizer, segmented[start : start + self.batch_size], self.max_length)
                 batch = {k: v.to(self.device) for k, v in batch.items()}
-                chunks.append(self.model(**batch).logits.float().cpu().numpy())
-        return np.concatenate(chunks, axis=0)
+                out = self.model(**batch, output_hidden_states=True)
+                last = out.hidden_states[-1].float()
+                mask = batch["attention_mask"].unsqueeze(-1).float()
+                logit_chunks.append(out.logits.float().cpu().numpy())
+                cls_chunks.append(last[:, 0].cpu().numpy())
+                mean_chunks.append(((last * mask).sum(1) / mask.sum(1).clamp(min=1.0)).cpu().numpy())
+        result = (
+            np.concatenate(logit_chunks, axis=0),
+            {"cls": np.concatenate(cls_chunks, axis=0), "mean": np.concatenate(mean_chunks, axis=0)},
+        )
+        self._forward_cache = (key, result)
+        return result
+
+    def features(self, texts: list[str], pooling: str) -> np.ndarray:
+        """Pooled frozen-encoder features, shape ``(n, H)``; ``pooling`` is ``"cls"`` or ``"mean"``."""
+        if pooling not in ("cls", "mean"):
+            raise ValueError(f"pooling không hợp lệ: {pooling!r} (chỉ nhận 'cls' hoặc 'mean')")
+        return self.forward(texts)[1][pooling]
+
+    def logits(self, texts: list[str]) -> np.ndarray:
+        """Raw (uncalibrated) logits, shape ``(n, 3)``."""
+        return self.forward(texts)[0]
 
     def predict_proba(self, texts: list[str]) -> np.ndarray:
         """Temperature-calibrated class probabilities, shape ``(n, 3)``."""
