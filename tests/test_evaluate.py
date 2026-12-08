@@ -86,11 +86,11 @@ def test_evaluate_topic_rows_and_significance(tmp_path: Path) -> None:
 
     out = evaluate_topic(_StubTopicPipeline(), None, None, df, df, tmp_path)
     keys = [r["model_key"] for r in out["rows"]]
-    assert keys == ["phobert_topic_head", "svm_topic"]
+    assert keys == ["phobert_topic", "svm_topic"]
     head_row = out["rows"][0]
     assert head_row["test_macro_f1"] == 1.0
     assert {"test_f1_lecturer", "test_f1_training_program", "test_f1_facility", "test_f1_others"} <= set(head_row)
-    assert set(out["summary"]) == {"phobert_topic_head", "svm_topic"}
+    assert set(out["summary"]) == {"phobert_topic", "svm_topic"}
     assert "delta" in out["significance"]
 
 
@@ -104,7 +104,7 @@ def test_evaluate_topic_without_head_or_baseline(tmp_path: Path) -> None:
 
     assert evaluate_topic(NoHead(), None, None, df, df, tmp_path) is None
     out = evaluate_topic(_StubTopicPipeline(), None, None, df, df, tmp_path)
-    assert [r["model_key"] for r in out["rows"]] == ["phobert_topic_head"]
+    assert [r["model_key"] for r in out["rows"]] == ["phobert_topic"]
     assert out["significance"] is None
 
 
@@ -120,3 +120,16 @@ def test_write_significance_merges_existing_entries(tmp_path: Path) -> None:
     assert data["phobert_v2_vs_v1"] == {"delta": -0.003}
     assert data["phobert_vs_svm"] == {"delta": 0.11}
     assert data["topic_head_vs_svm"] == {"delta": -0.02}
+
+
+def test_evaluate_topic_uses_has_topic_flag(tmp_path: Path) -> None:
+    from src.evaluate import evaluate_topic
+
+    df = _topic_frame(["thầy dạy hay", "phòng nóng"], [0, 2])
+
+    class Multitask(_StubTopicPipeline):
+        topic_head = None
+        has_topic = True
+
+    out = evaluate_topic(Multitask(), None, None, df, df, tmp_path)
+    assert out is not None and out["rows"][0]["test_accuracy"] == 1.0

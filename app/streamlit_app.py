@@ -787,6 +787,30 @@ def build_topic_html(result: dict[str, Any]) -> str:
     )
 
 
+def build_aspects_html(result: dict[str, Any]) -> str:
+    """Per-topic sentiment rows (topic · sentiment chip · clause text); ``""`` unless 2+ aspects."""
+    aspects = result.get("aspects") or []
+    if len(aspects) < 2:
+        return ""
+    rows: list[str] = []
+    for a in aspects:
+        style = SENTIMENT_STYLES.get(a.get("sentiment", "Neutral"), SENTIMENT_STYLES["Neutral"])
+        rows.append(
+            '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;">'
+            f'<div style="min-width:118px;font-weight:700;color:{TOPIC_COLOR};font-size:13.5px;">{html.escape(str(a["topic_vi"]))}</div>'
+            f'<span style="background:{style["bg"]};border:1px solid {style["border"]};color:{style["accent"]};'
+            'border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;">'
+            f'{html.escape(str(a["sentiment_vi"]))}</span>'
+            f'<div style="font-size:12.5px;color:#475569;">{html.escape(str(a.get("text", "")))}</div>'
+            "</div>"
+        )
+    return (
+        '<div style="border-top:1px solid #E2E8F0;margin-top:14px;padding-top:12px;">'
+        '<div class="vs-section-label" style="margin-bottom:8px;">Theo chủ đề</div>'
+        f'{"".join(rows)}</div>'
+    )
+
+
 def _render_prediction_results(result: dict[str, Any]) -> None:
     """Render the clean 2-column VietSense AI result cards (Verdict + Scores/Tokens)."""
     label = result["label"]
@@ -826,7 +850,7 @@ def _render_prediction_results(result: dict[str, Any]) -> None:
               </div>
               <div class="vs-mono-box">{cleaned_escaped}</div>
               {note_html}
-              {build_topic_html(result)}
+              {build_aspects_html(result) or build_topic_html(result)}
             </div>
             """,
             unsafe_allow_html=True,
@@ -1095,7 +1119,7 @@ def render_demo_page(
             _render_prediction_results(winner_result)
             if (
                 active_pipeline is not phobert_pipeline
-                and getattr(phobert_pipeline, "topic_head", None) is not None
+                and getattr(phobert_pipeline, "has_topic", getattr(phobert_pipeline, "topic_head", None) is not None)
             ):
                 st.caption(TOPIC_SVM_HINT)
             if compare_all and candidates:

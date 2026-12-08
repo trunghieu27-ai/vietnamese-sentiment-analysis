@@ -256,11 +256,19 @@ def predict_comment(
         "scores": scores,
         "confidence": confidence,
     }
-    if getattr(resolved_pipeline, "topic_head", None) is not None:
+    if getattr(resolved_pipeline, "has_topic", getattr(resolved_pipeline, "topic_head", None) is not None):
         try:
             result.update(_topic_fields(resolved_pipeline, cleaned))
         except Exception as exc:  # noqa: BLE001 - optional topic must never break sentiment
             logging.getLogger(__name__).warning("Bỏ qua chủ đề: %s", exc)
+        else:
+            try:
+                from src import aspects
+
+                prep = resolved_metadata.get("preprocessing_config") if resolved_metadata else None
+                result["aspects"] = aspects.analyze_aspects(text, resolved_pipeline, prep)
+            except Exception as exc:  # noqa: BLE001 - optional per-topic split must never break the result
+                logging.getLogger(__name__).warning("Bỏ qua phân tích theo chủ đề: %s", exc)
     return result
 
 
@@ -310,6 +318,9 @@ def _format_cli_output(result: dict[str, Any]) -> str:
 
     if result.get("topic_vi"):
         lines.append(f"Chủ đề          : {result['topic_vi']} ({result['topic_confidence'] * 100:.2f}%)")
+    if result.get("aspects"):
+        per_topic = "; ".join(f"{a['topic_vi']} → {a['sentiment_vi']}" for a in result["aspects"])
+        lines.append(f"Theo chủ đề     : {per_topic}")
 
     return "\n".join(lines)
 

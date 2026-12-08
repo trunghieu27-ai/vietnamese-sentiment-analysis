@@ -253,7 +253,7 @@ def evaluate_topic(
     Returns ``{"rows", "summary", "significance"}``; significance (paired bootstrap, 4 classes) is
     ``None`` when the SVM baseline artifact is missing.
     """
-    if getattr(pipeline, "topic_head", None) is None:
+    if not getattr(pipeline, "has_topic", getattr(pipeline, "topic_head", None) is not None):
         return None
     from src.dl.topic_head import compute_topic_metrics
 
@@ -265,11 +265,12 @@ def evaluate_topic(
     head_test_pred = pipeline.predict_topic_proba(ph_test).argmax(1)
     head_test = compute_topic_metrics(y_test, head_test_pred)
     head_meta = getattr(pipeline, "topic_metadata", None) or {}
-    head_name = head_meta.get("model_name", "PhoBERT topic head")
+    default_name = "PhoBERT (đầu chủ đề, đa tác vụ)" if getattr(pipeline, "is_multitask", False) else "PhoBERT topic head"
+    head_name = head_meta.get("model_name", default_name)
 
-    rows = [_topic_row("phobert_topic_head", head_name, head_val, head_test)]
+    rows = [_topic_row("phobert_topic", head_name, head_val, head_test)]
     summary = {
-        "phobert_topic_head": {
+        "phobert_topic": {
             "model_name": head_name,
             "run_id": head_meta.get("run_id"),
             "validation": head_val,

@@ -309,3 +309,19 @@ def test_apptest_phobert_shows_topic_and_svm_shows_hint() -> None:
 def test_build_topic_html_has_uncalibrated_note() -> None:
     result = {"topic_vi": "Khác", "topic_confidence": 0.9, "topic_probabilities": {"Khác": 0.9}}
     assert streamlit_app.TOPIC_PROB_NOTE in streamlit_app.build_topic_html(result)
+
+
+def test_build_aspects_html_lists_each_topic_with_sentiment() -> None:
+    result = {
+        "topic_vi": "Giảng viên",
+        "aspects": [
+            {"topic_vi": "Giảng viên", "sentiment": "Positive", "sentiment_vi": "Tích cực", "text": "giảng viên dạy rất nhiệt tình", "confidence": 0.9},
+            {"topic_vi": "Cơ sở vật chất", "sentiment": "Negative", "sentiment_vi": "Tiêu cực", "text": "nhưng cơ sở vật chất kém", "confidence": 0.8},
+        ],
+    }
+    out = streamlit_app.build_aspects_html(result)
+    assert "Theo chủ đề" in out
+    assert out.index("Giảng viên") < out.index("Cơ sở vật chất")
+    assert "Tích cực" in out and "Tiêu cực" in out and "nhưng cơ sở vật chất kém" in out
+    assert streamlit_app.build_aspects_html({"aspects": result["aspects"][:1]}) == ""
+    assert streamlit_app.build_aspects_html({}) == ""

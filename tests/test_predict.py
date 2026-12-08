@@ -267,7 +267,7 @@ BASE_RESULT_KEYS = {
     "input_text", "cleaned_text", "label_id", "label", "label_vi",
     "model_name", "run_id", "score_type", "scores", "confidence",
 }
-TOPIC_RESULT_KEYS = {"topic_id", "topic", "topic_vi", "topic_probabilities", "topic_confidence"}
+TOPIC_RESULT_KEYS = {"topic_id", "topic", "topic_vi", "topic_probabilities", "topic_confidence", "aspects"}
 
 
 def test_predict_comment_without_topic_unchanged(tmp_path: Path, monkeypatch) -> None:
@@ -323,3 +323,42 @@ def test_predict_comment_topic_failure_keeps_sentiment(tmp_path: Path, monkeypat
     monkeypatch.setattr(pipe, "predict_topic_proba", boom)
     res = predict_comment("Giảng viên dạy hay", pipeline=pipe, metadata=meta)
     assert set(res) == BASE_RESULT_KEYS
+
+
+def test_predict_comment_multitask_returns_aspects(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("torch")
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_multitask_artifact
+
+    model_dir = build_tiny_multitask_artifact(tmp_path)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    res = predict_comment("Giảng viên dạy hay nhưng phòng học nóng bức", model_path=model_dir)
+    assert set(res) == BASE_RESULT_KEYS | TOPIC_RESULT_KEYS
+    assert 1 <= len(res["aspects"]) <= 2
+    first = res["aspects"][0]
+    assert {"topic_id", "topic_vi", "sentiment_id", "sentiment_vi", "text", "confidence"} <= set(first)
+
+
+def test_predict_comment_aspect_failure_keeps_topic_and_sentiment(tmp_path: Path, monkeypatch) -> None:
+    pytest.importorskip("torch")
+    from src.dl.predictor import load_transformer_pipeline
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_multitask_artifact
+
+    pipe, meta = load_transformer_pipeline(build_tiny_multitask_artifact(tmp_path), segmenter=FakeSegmenter(), device="cpu")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("splitter bug")
+
+    monkeypatch.setattr("src.aspects.analyze_aspects", boom)
+    res = predict_comment("thầy dạy hay", pipeline=pipe, metadata=meta)
+    assert set(res) == BASE_RESULT_KEYS | (TOPIC_RESULT_KEYS - {"aspects"})
+
+
+def test_cli_prints_per_topic_line(tmp_path: Path, monkeypatch, capsys) -> None:
+    pytest.importorskip("torch")
+    from src.predict import main
+    from tests.dl_fixtures import FakeSegmenter, build_tiny_multitask_artifact
+
+    model_dir = build_tiny_multitask_artifact(tmp_path)
+    monkeypatch.setattr("src.dl.segmentation.get_segmenter", lambda cfg: FakeSegmenter())
+    assert main(["--text", "thầy dạy hay", "--model", str(model_dir)]) == 0
+    assert "Theo chủ đề" in capsys.readouterr().out
