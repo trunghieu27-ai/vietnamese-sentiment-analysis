@@ -113,3 +113,14 @@ def test_segmented_cache_carries_topic(tmp_path: Path) -> None:
     pd.read_csv(cache).drop(columns=["topic"]).to_csv(cache, index=False)
     out = load_segmented_splits(cfg, FakeSegmenter(), splits)
     assert "topic" in out["train"].columns
+
+
+def test_load_model_from_plain_single_head_checkpoint(tmp_path: Path) -> None:
+    """The real base (vinai/phobert-base-v2) has no num_topic_labels in its config."""
+    from src.dl.train_multitask import _load_model
+    from tests.dl_fixtures import make_tiny_model_dir
+
+    model = _load_model(make_tiny_model_dir(tmp_path))
+    assert model.config.num_topic_labels == 4
+    assert model.topic_classifier.out_proj.out_features == 4
+    assert model.classifier.out_proj.out_features == 3

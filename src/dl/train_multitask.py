@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch import nn
-from transformers import AutoTokenizer, get_linear_schedule_with_warmup, set_seed
+from transformers import AutoConfig, AutoTokenizer, get_linear_schedule_with_warmup, set_seed
 
 from src.data_loader import load_config, load_uit_vsfc
 from src.dl import segmentation
@@ -58,13 +58,16 @@ NUM_TOPIC = 4
 
 
 def _load_model(model_source: str | Path) -> RobertaForMultiTask:
-    return RobertaForMultiTask.from_pretrained(
+    # Build the config first: a base checkpoint's config has no num_topic_labels, and transformers 5
+    # forwards unknown from_pretrained kwargs to __init__ instead of the config.
+    config = AutoConfig.from_pretrained(
         model_source,
         num_labels=NUM_SENTIMENT,
-        num_topic_labels=NUM_TOPIC,
         id2label={i: LABELS[i] for i in range(NUM_SENTIMENT)},
         label2id={LABELS[i]: i for i in range(NUM_SENTIMENT)},
     )
+    config.num_topic_labels = NUM_TOPIC
+    return RobertaForMultiTask.from_pretrained(model_source, config=config)
 
 
 def _batched_logits(model, tokenizer, texts: list[str], max_length: int, batch_size: int, device: str):
