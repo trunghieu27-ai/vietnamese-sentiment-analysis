@@ -113,3 +113,19 @@ def test_non_facility_compounds_do_not_count_as_facility() -> None:
 def test_phong_dao_tao_with_other_facility_word_keeps_facility() -> None:
     hits = keyword_topics("phòng đào tạo trả lời chậm và máy chiếu hỏng")
     assert {2, 3} <= hits
+
+
+def test_multiword_keywords_tolerate_wrong_diacritics() -> None:
+    assert 2 in keyword_topics("nhưng cở sở vật chất kém")
+    assert 2 in keyword_topics("may chieu hong hoai")
+    assert 0 in keyword_topics("giang vien nhiet tinh")
+
+
+def test_single_syllable_keywords_still_need_exact_diacritics() -> None:
+    hits = keyword_topics("lớp có nhiều bạn vui")  # 'có' is not 'cô', 'bạn' is not 'bàn'
+    assert 0 not in hits and 2 not in hits
+
+
+def test_typo_example_from_app_gives_two_aspects() -> None:
+    clauses = split_clauses("trong trường thì không ai bằng thầy nhưng cở sở vật chất kém")
+    assert [keyword_topics(c) for c in clauses] == [{0}, {2}]

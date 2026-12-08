@@ -12,6 +12,7 @@ whole-sentence prediction, so sentence-level results never change for single-top
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
 
 import numpy as np
@@ -58,20 +59,43 @@ NON_FACILITY_PHRASES: tuple[str, ...] = (
 _NON_FACILITY_PATTERNS = [_keyword_pattern(p) for p in NON_FACILITY_PHRASES]
 
 
+def strip_diacritics(text: str) -> str:
+    """Remove Vietnamese diacritics ('cở sở vật chất' -> 'co so vat chat')."""
+    decomposed = unicodedata.normalize("NFD", text.replace("đ", "d").replace("Đ", "D"))
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+# Multi-syllable keywords are also matched without diacritics, to tolerate typos like
+# "cở sở vật chất". Single syllables are not: 'cô'/'có', 'bàn'/'bạn' would collide.
+_LOOSE_KEYWORD_PATTERNS = {
+    t: [_keyword_pattern(strip_diacritics(w)) for w in words if len(w.split()) >= 2]
+    for t, words in TOPIC_KEYWORDS.items()
+}
+_LOOSE_NON_FACILITY_PATTERNS = [_keyword_pattern(strip_diacritics(p)) for p in NON_FACILITY_PHRASES]
+
+
+def _remove(text: str, patterns: list[re.Pattern]) -> str:
+    for pat in patterns:
+        text = pat.sub(" ", text)
+    return text
+
+
 def keyword_topics(clause: str) -> set[int]:
     """Topics whose keywords occur in ``clause``.
 
     Facility keywords are matched after removing ``NON_FACILITY_PHRASES`` ("bảng điểm",
     "phòng đào tạo", ...), so those compounds alone do not make a clause about facilities.
+    Multi-syllable keywords also match when diacritics are wrong or missing.
     """
     text = clause.lower()
-    facility_text = text
-    for pat in _NON_FACILITY_PATTERNS:
-        facility_text = pat.sub(" ", facility_text)
+    loose = strip_diacritics(text)
+    exact_text = {t: (_remove(text, _NON_FACILITY_PATTERNS) if t == 2 else text) for t in TOPIC_KEYWORDS}
+    loose_text = {t: (_remove(loose, _LOOSE_NON_FACILITY_PATTERNS) if t == 2 else loose) for t in TOPIC_KEYWORDS}
     return {
         t
-        for t, pats in _KEYWORD_PATTERNS.items()
-        if any(p.search(facility_text if t == 2 else text) for p in pats)
+        for t in TOPIC_KEYWORDS
+        if any(p.search(exact_text[t]) for p in _KEYWORD_PATTERNS[t])
+        or any(p.search(loose_text[t]) for p in _LOOSE_KEYWORD_PATTERNS[t])
     }
 
 

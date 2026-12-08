@@ -311,6 +311,7 @@ Các lỗi còn lại (`reports/aspect_eval.csv`; chưa sửa, vì chỉnh quy t
 Sửa sau review (dựa trên ví dụ tự đặt, không dựa trên bộ đánh giá; số liệu bộ đánh giá đo lại không đổi):
 - Dấu `.;!?` dính liền chữ cái phía sau ("hay.phòng") được coi là chỗ ngắt câu; dính chữ số ("8.5") thì không.
 - `NON_FACILITY_PHRASES` ("phòng đào tạo", "bảng điểm", "bàn bạc", "mạng xã hội", "đèn đỏ", …) bị bỏ qua khi so từ khóa Cơ sở vật chất. Trước đây "phòng đào tạo … máy chiếu hỏng" mất chủ đề Cơ sở vật chất; giờ giữ cả hai.
+- Từ khóa nhiều âm tiết ("cơ sở vật chất", "máy chiếu", "giảng viên"…) được so khớp cả khi sai/thiếu dấu, nên "cở sở vật chất" vẫn nhận ra. Từ khóa một âm tiết vẫn phải đúng dấu, vì bỏ dấu thì "cô" trùng "có", "bàn" trùng "bạn".
 
 Muốn cải thiện thì cần một bộ dev riêng (khác bộ đánh giá) để chỉnh quy tắc, hoặc dữ liệu thật có nhãn theo từng chủ đề để train một mô hình ABSA.
 
