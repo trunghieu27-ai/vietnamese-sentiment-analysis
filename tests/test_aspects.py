@@ -1,0 +1,92 @@
+"""Rule-based clause splitting and per-topic grouping (stub pipeline, no torch)."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from src.aspects import analyze_aspects, split_clauses
+
+TOPIC_WORDS = {0: ("thầy", "cô", "giảng viên"), 1: ("môn", "giáo trình", "bài tập"), 2: ("phòng", "máy chiếu", "cơ sở vật chất")}
+POS = ("hay", "nhiệt tình", "tốt", "mát", "đầy đủ", "dễ hiểu")
+NEG = ("kém", "nóng", "chán", "hỏng", "mệt", "nhanh quá")
+
+
+class StubPipeline:
+    """Keyword stand-in for the PhoBERT pipeline (sentiment + topic probabilities)."""
+
+    has_topic = True
+
+    def __init__(self) -> None:
+        self.calls: list[list[str]] = []
+
+    def predict_proba(self, texts):
+        self.calls.append(list(texts))
+        out = np.full((len(texts), 3), 0.1)
+        for i, t in enumerate(texts):
+            pos = sum(w in t for w in POS)
+            neg = sum(w in t for w in NEG)
+            out[i, 2 if pos > neg else 0 if neg > pos else 1] = 0.8
+        return out / out.sum(1, keepdims=True)
+
+    def predict_topic_proba(self, texts):
+        out = np.full((len(texts), 4), 0.05)
+        for i, t in enumerate(texts):
+            hits = [k for k, ws in TOPIC_WORDS.items() if any(w in t for w in ws)]
+            out[i, hits[0] if hits else 3] = 0.85
+        return out / out.sum(1, keepdims=True)
+
+
+def _pairs(aspects):
+    return [(a["topic_id"], a["sentiment_id"]) for a in aspects]
+
+
+def test_split_on_nhung_and_keeps_connective() -> None:
+    assert split_clauses("giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém") == [
+        "giảng viên dạy rất nhiệt tình",
+        "nhưng cơ sở vật chất kém",
+    ]
+
+
+def test_split_on_sentences_commas_and_tuy_nhien() -> None:
+    assert split_clauses("phòng máy chạy tốt . thầy hướng dẫn rất kỹ .") == ["phòng máy chạy tốt", "thầy hướng dẫn rất kỹ"]
+    assert split_clauses("bài tập hay , tuy nhiên thầy chưa hướng dẫn nhiều .") == [
+        "bài tập hay",
+        "tuy nhiên thầy chưa hướng dẫn nhiều",
+    ]
+
+
+def test_con_meaning_still_does_not_split() -> None:
+    assert split_clauses("phòng học còn bụi và nóng .") == ["phòng học còn bụi và nóng"]
+
+
+def test_no_empty_fragments_and_short_fragments_merge() -> None:
+    assert split_clauses("nhưng , thầy dạy hay , ok .") == ["nhưng thầy dạy hay , ok"]
+    assert split_clauses(" . , ") == []
+    assert all(c.strip() for c in split_clauses("thầy dạy hay , , phòng nóng ."))
+
+
+def test_user_example_gives_two_aspects() -> None:
+    aspects = analyze_aspects("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém", StubPipeline(), None)
+    assert _pairs(aspects) == [(0, 2), (2, 0)]
+    assert aspects[0]["topic_vi"] == "Giảng viên" and aspects[1]["sentiment_vi"] == "Tiêu cực"
+    assert "cơ sở vật chất" in aspects[1]["text"]
+
+
+def test_implicit_topic_clause_inherits_previous_topic() -> None:
+    aspects = analyze_aspects("thầy dạy hay , nhiệt tình nhưng phòng nóng quá , ngồi học rất mệt .", StubPipeline(), None)
+    assert _pairs(aspects) == [(0, 2), (2, 0)]
+    assert "mệt" in aspects[1]["text"]
+
+
+def test_single_topic_sentence_uses_whole_sentence_prediction() -> None:
+    stub = StubPipeline()
+    aspects = analyze_aspects("thầy giảng hơi nhanh nhưng rất nhiệt tình .", stub, None)
+    assert len(aspects) == 1
+    assert aspects[0]["topic_id"] == 0
+    assert aspects[0]["text"] == "thầy giảng hơi nhanh nhưng rất nhiệt tình ."
+    assert ["thầy giảng hơi nhanh nhưng rất nhiệt tình ."] in stub.calls
+
+
+def test_three_topics() -> None:
+    aspects = analyze_aspects("môn học nặng , thầy dạy hay , phòng thì nóng .", StubPipeline(), None)
+    assert [a["topic_id"] for a in aspects] == [1, 0, 2]
