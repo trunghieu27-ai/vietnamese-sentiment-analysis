@@ -413,3 +413,36 @@ def test_apptest_svm_splits_multi_topic_comment() -> None:
     assert "Kết quả theo chủ đề" in page
     assert page.index("Giảng viên") < page.index("Cơ sở vật chất")
     assert "Decision Score" in page
+
+
+def test_build_model_choices_lists_all_ml_models() -> None:
+    winner = {"model_name": "Linear SVM"}
+    cands = {
+        "svm": (object(), {"model_name": "Linear SVM"}),
+        "lr": (object(), {"model_name": "Logistic Regression"}),
+        "nb": (object(), {"model_name": "Naive Bayes"}),
+    }
+    choices = streamlit_app.build_model_choices(winner, cands, {"model_name": "PhoBERT"})
+    assert list(choices) == ["phobert", "svm", "lr", "nb"]
+    assert choices["lr"] == "Logistic Regression" and choices["nb"] == "Naive Bayes"
+    assert list(streamlit_app.build_model_choices(winner, cands, None)) == ["svm", "lr", "nb"]
+    # a candidate identical to the winner is not listed twice
+    assert list(streamlit_app.build_model_choices({"model_name": "Logistic Regression"}, cands, None)) == ["svm", "nb"]
+    assert list(streamlit_app.build_model_choices(winner, {}, None)) == ["svm"]
+
+
+def test_apptest_can_choose_logistic_regression_and_naive_bayes() -> None:
+    if not (PROJECT_ROOT / "models" / "candidates" / "lr_pipeline.joblib").is_file():
+        pytest.skip("không có models/candidates")
+    at = AppTest.from_file(str(APP_PATH), default_timeout=180)
+    at.run()
+    radio = [r for r in at.radio if r.key == "model_choice"][0]
+    assert {"Logistic Regression", "Naive Bayes"} <= set(radio.options)
+    for key, name in (("lr", "Logistic Regression"), ("nb", "Naive Bayes")):
+        [r for r in at.radio if r.key == "model_choice"][0].set_value(key).run()
+        at.text_area(key="live_input_text").set_value("Giảng viên dạy rất nhiệt tình nhưng cơ sở vật chất kém").run()
+        assert not at.exception
+        page = "\n".join(m.value for m in at.markdown)
+        assert name in page
+        assert "Kết quả theo chủ đề" in page
+        assert "Xác suất (%)" in page

@@ -220,6 +220,26 @@ def choose_default_model_key(
     return "phobert" if ph > ml else "svm"
 
 
+def build_model_choices(
+    winner_meta: dict[str, Any] | None,
+    candidates: dict[str, tuple[object, dict[str, Any]]],
+    phobert_meta: dict[str, Any] | None,
+) -> dict[str, str]:
+    """Radio choices ``{key: label}``: PhoBERT (if loaded), the ML winner ("svm"), then the other
+    ML candidates (Logistic Regression, Naive Bayes) unless one of them is the winner itself."""
+    choices: dict[str, str] = {}
+    if phobert_meta is not None:
+        choices["phobert"] = str(phobert_meta.get("model_name", "PhoBERT"))
+    winner_name = str((winner_meta or {}).get("model_name", "Linear SVM"))
+    choices["svm"] = winner_name
+    for key in ("lr", "nb"):
+        if key in candidates:
+            name = str(candidates[key][1].get("model_name", key))
+            if name != winner_name:
+                choices[key] = name
+    return choices
+
+
 def _get_phobert_mtime() -> float:
     meta_file = PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json")
     return meta_file.stat().st_mtime if meta_file.is_file() else 0.0
@@ -1182,8 +1202,16 @@ def render_demo_page(
     """Render the single-page VietSense AI sentiment classification demo."""
     phobert_ready = phobert_pipeline is not None and phobert_meta is not None
     default_key = choose_default_model_key(winner_meta, phobert_meta if phobert_ready else None)
-    active_key = st.session_state.get("model_choice", default_key) if phobert_ready else "svm"
-    header_meta = phobert_meta if active_key == "phobert" else winner_meta
+    model_choices = build_model_choices(winner_meta, candidates, phobert_meta if phobert_ready else None)
+    resolved: dict[str, tuple[object | None, dict[str, Any] | None]] = {
+        "phobert": (phobert_pipeline, phobert_meta),
+        "svm": (winner_pipeline, winner_meta),
+        **{k: candidates[k] for k in ("lr", "nb") if k in candidates},
+    }
+    active_key = st.session_state.get("model_choice", default_key)
+    if active_key not in model_choices:
+        active_key = default_key if default_key in model_choices else "svm"
+    header_meta = resolved[active_key][1]
     _render_top_header(header_meta.get("model_name") if header_meta else None)
 
     st.markdown(
@@ -1207,23 +1235,18 @@ def render_demo_page(
         return
 
     active_pipeline, active_meta = winner_pipeline, winner_meta
-    if phobert_ready:
-        model_labels = {
-            "phobert": str(phobert_meta.get("model_name", "PhoBERT")),
-            "svm": str(winner_meta.get("model_name", "Linear SVM")),
-        }
-        options = ["phobert", "svm"]
+    if len(model_choices) > 1:
+        options = list(model_choices)
         choice = st.radio(
             "Mô hình dự đoán",
             options,
-            index=options.index(default_key),
+            index=options.index(default_key) if default_key in options else options.index("svm"),
             key="model_choice",
             horizontal=True,
-            format_func=lambda key: model_labels[key],
+            format_func=lambda key: model_choices[key],
         )
-        if choice == "phobert":
-            active_pipeline, active_meta = phobert_pipeline, phobert_meta
-    elif phobert_err and PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json").is_file():
+        active_pipeline, active_meta = resolved[choice]
+    if not phobert_ready and phobert_err and PROJECT_ROOT.joinpath(*PHOBERT_DIR_PARTS, "metadata.json").is_file():
         reason = phobert_err.strip().rstrip(".")
         st.info(f"PhoBERT chưa dùng được: {reason}. Đang dùng {winner_meta.get('model_name', 'Linear SVM')}.")
 
